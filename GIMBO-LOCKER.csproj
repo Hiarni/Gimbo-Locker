@@ -11,5 +11,10 @@
     <RootNamespace>GimboLocker</RootNamespace>
     <Version>1.0.0</Version>
     <Product>Gimbo Locker</Product>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="gimbo-locker.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="logo-128.png" LogicalName="logo.png" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,63 @@
+name: Build
+
+# Every push to main builds the single-file EXE. A <Version> from GIMBO-LOCKER.csproj without a tag yet becomes
+# a release: tag v<version>, Gimbo-Locker-v<version>-win-x64.exe, notes from CHANGELOG.md / CHANGELOG.en.md.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'README*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build and check
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content GIMBO-LOCKER.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          dotnet publish GIMBO-LOCKER.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+          if ($LASTEXITCODE -ne 0) { throw "publish failed" }
+          $product = (Get-Item publish\GIMBO-LOCKER.exe).VersionInfo.ProductVersion
+          if ($product -notlike "$version*") { throw "exe reports $product, csproj $version" }
+          Move-Item publish\GIMBO-LOCKER.exe "publish\Gimbo-Locker-v$version-win-x64.exe"
+          "VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Release
+        if: github.ref_name == github.event.repository.default_branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$VERSION"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "::notice::$tag exists already - no new release. For a release, raise <Version> in GIMBO-LOCKER.csproj."
+            exit 0
+          fi
+          section() { awk -v v="## $VERSION" '$0==v{on=1;next} /^## /{on=0} on' "$1"; }
+          flag=https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg
+          {
+            echo "## <img src=\"$flag/1f1e9-1f1ea.svg\" width=\"18\" alt=\"DE\"> Deutsch"
+            section CHANGELOG.md
+            echo
+            echo "## <img src=\"$flag/1f1ec-1f1e7.svg\" width=\"18\" alt=\"GB\"> English"
+            section CHANGELOG.en.md
+          } > notes.md
+          grep -q '^- ' notes.md || { echo "no changelog entry for $VERSION"; exit 1; }
+          gh release create "$tag" "publish/Gimbo-Locker-v$VERSION-win-x64.exe" --title "Gimbo Locker v$VERSION" --notes-file notes.md --target "$GITHUB_SHA" --latest

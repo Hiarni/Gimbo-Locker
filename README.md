@@ -10,7 +10,7 @@
 
 Laufwerke einmal eintragen · einzeln oder alle auf einmal sperren · Status auf einen Blick · auf Wunsch automatisch beim Start · Protokoll
 
-[Bauen](#bauen) · [So gehts](#so-gehts) · [Häufige Fragen](#häufige-fragen) · [Änderungen](CHANGELOG.md)
+[Download](../../releases/latest) · [Bauen](#bauen) · [So gehts](#so-gehts) · [Häufige Fragen](#häufige-fragen) · [Änderungen](CHANGELOG.md)
 
 <sub>Windows 10/11 (64 Bit) · nutzt das Windows-Werkzeug <code>manage-bde</code> · braucht Administratorrechte · Oberfläche Deutsch</sub>
 

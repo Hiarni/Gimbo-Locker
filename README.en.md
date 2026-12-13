@@ -10,7 +10,7 @@
 
 Add drives once · lock one or all at once · status at a glance · optionally on start · log
 
-[Build](#build) · [How it works](#how-it-works) · [FAQ](#faq) · [Changes](CHANGELOG.en.md)
+[Download](../../releases/latest) · [Build](#build) · [How it works](#how-it-works) · [FAQ](#faq) · [Changes](CHANGELOG.en.md)
 
 <sub>Windows 10/11 (64-bit) · uses the Windows tool <code>manage-bde</code> · needs administrator rights · interface in German</sub>
 

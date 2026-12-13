@@ -59,7 +59,8 @@ sealed class MainForm : Form
         BackColor = bg;
         ForeColor = Color.White;
         Font = new Font("Segoe UI", 10);
-        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        // all sizes from the .ico (16 to 32 px are drawn pixel-exact), not just the 32 px one of the EXE
+        Icon = new Icon(typeof(MainForm).Assembly.GetManifestResourceStream("app.ico")!);
         BuildUi();
         drivePicker.DrawItem += (_, e) =>
         {
@@ -96,7 +97,7 @@ sealed class MainForm : Form
         Controls.Add(root);
 
         var header = new Panel { Dock = DockStyle.Fill };
-        var logo = new BrandMark { Location = new Point(5, 28), Size = new Size(46, 46), Accent = cyan, BackColor = bg };
+        var logo = new BrandMark { Location = new Point(5, 28), Size = new Size(46, 46), BackColor = bg };
         var title = new Label { Text = "GIMBO LOCKER", Font = new Font("Segoe UI", 23, FontStyle.Bold), ForeColor = Color.White, AutoSize = true, Location = new Point(66, 22) };
         var sub = new Label { Text = "SMART DRIVE PROTECTION  /  BITLOCKER CONTROL", Font = new Font("Segoe UI", 8, FontStyle.Bold), ForeColor = muted, AutoSize = true, Location = new Point(68, 61) };
         var close = MakeButton("×", Color.FromArgb(42, 54, 72), Color.White, 38);
@@ -602,12 +603,13 @@ sealed class RoundedButton : Button
 
 sealed class BrandMark : Control
 {
-    public Color Accent { get; set; } = Color.Cyan;
+    // app logo (small family icon without G, 128 px), scaled down smoothly to any size
+    static readonly Image Logo = Image.FromStream(typeof(BrandMark).Assembly.GetManifestResourceStream("logo.png")!);
     protected override void OnPaint(PaintEventArgs e)
     {
-        base.OnPaint(e); e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        float w = Width, h = Height; PointF[] pts = { new(w*.5f,h*.08f), new(w*.88f,h*.28f), new(w*.88f,h*.72f), new(w*.5f,h*.92f), new(w*.12f,h*.72f), new(w*.12f,h*.28f) };
-        using var fill = new SolidBrush(Color.FromArgb(23, 39, 60)); e.Graphics.FillPolygon(fill, pts);
-        using var pen = new Pen(Accent, 3.5f); e.Graphics.DrawPolygon(pen, pts);
+        base.OnPaint(e);
+        e.Graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        e.Graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        e.Graphics.DrawImage(Logo, ClientRectangle);
     }
 }

@@ -15,6 +15,6 @@
 ## 1.0.0
 
 - Gimbo Locker gehört jetzt zur Gimbo-Familie: erste Version mit eigenem Repo, README und Changelog
-- Neues App-Icon im Gimbo-Stil (Vorhängeschloss auf Stahlblau, kleines G), kleine Größen für Taskleiste und Fenster pixelgenau
+- Neues App-Icon im Gimbo-Stil (Vorhängeschloss auf Stahlblau, kleines G) für EXE, Fenster, Taskleiste und den Kopf der App; kleine Größen pixelgenau
 - BitLocker-Laufwerke eintragen, einzeln oder alle auf einmal sperren und die Sperre danach prüfen
 - Auf Wunsch automatisch beim Start sperren und nach Abschluss selbst schließen (3 Sekunden bis 5 Minuten)
