@@ -12,6 +12,14 @@
 
 </div>
 
+## 1.1.0
+
+- Drives can now be unlocked too: one at a time or all in turn, with a BitLocker password prompt in the style of the app
+- Start with Windows: a Task Scheduler task starts Gimbo Locker at sign-in with admin rights, without a prompt
+- Icon in the notification area with a menu (open, lock all, unlock all, exit), close to the notification area and start minimized
+- "Lock on start" is now called "Lock when the program starts"
+- A second start opens the window that is already running instead of starting Gimbo Locker twice
+
 ## 1.0.0
 
 - Gimbo Locker is now part of the Gimbo family: first version with its own repo, README and changelog

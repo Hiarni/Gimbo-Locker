@@ -12,6 +12,14 @@
 
 </div>
 
+## 1.1.0
+
+- Laufwerke lassen sich jetzt auch entsperren: einzeln oder alle der Reihe nach, mit Abfrage des BitLocker-Kennworts im Stil der App
+- Mit Windows starten: Aufgabe in der Aufgabenplanung startet Gimbo Locker bei der Anmeldung mit Adminrechten, ohne Rückfrage
+- Symbol im Infobereich mit Menü (Öffnen, Alle sperren, Alle entsperren, Beenden), Schließen in den Infobereich und minimiert starten
+- „Beim Start automatisch sperren“ heißt jetzt „Beim Programmstart automatisch sperren“
+- Ein zweiter Start öffnet das schon laufende Fenster, statt Gimbo Locker doppelt zu starten
+
 ## 1.0.0
 
 - Gimbo Locker gehört jetzt zur Gimbo-Familie: erste Version mit eigenem Repo, README und Changelog

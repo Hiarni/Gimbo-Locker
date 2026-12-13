@@ -6,9 +6,9 @@
 
 # Gimbo Locker
 
-**Lock your BitLocker drives again with one click.**
+**Lock and unlock your BitLocker drives with one click.**
 
-Add drives once · lock one or all at once · status at a glance · optionally on start · log
+Add drives once · lock and unlock one or all · status at a glance · autostart with admin rights · notification area · log
 
 [Download](../../releases/latest) · [Build](#build) · [How it works](#how-it-works) · [FAQ](#faq) · [Changes](CHANGELOG.en.md)
 
@@ -24,13 +24,18 @@ Add drives once · lock one or all at once · status at a glance · optionally o
 2. Under **Laufwerk hinzufügen** (add drive) pick an unlocked BitLocker drive and press **Hinzufügen**. The list is remembered.
 3. **Sperren** (lock) on a drive or **Alle sperren** (lock all) for every listed drive. Gimbo Locker asks first, locks with
    `manage-bde -lock … -ForceDismount` and then checks that the drive really is locked.
-4. Unlock as usual in Explorer (double-click the drive, password or recovery key).
+4. **Entsperren** (unlock) on a locked drive asks for its BitLocker password. **Alle entsperren** (unlock all) asks for each
+   locked drive in turn; **Abbrechen** (cancel) ends the round. A wrong password is asked again.
 
 More options:
 
-- **Beim Start automatisch sperren** (lock on start): every start locks all listed drives without asking. Handy as a shortcut
-  or scheduled task, for example at sign-out.
+- **Beim Programmstart automatisch sperren** (lock when the program starts): every start of Gimbo Locker locks all listed drives without asking.
 - **Nach Abschluss automatisch schließen** (close when done): once everything is locked, the window closes after the chosen time (3 seconds to 5 minutes).
+- **Mit Windows starten (mit Adminrechten)** (start with Windows): creates a Task Scheduler task that starts Gimbo Locker at your
+  sign-in with admin rights, without a User Account Control prompt. Turning it off removes the task.
+- **Minimiert starten** (start minimized): the window starts minimized, together with the option below hidden in the notification area.
+- **Beim Schließen in den Infobereich** (close to the notification area): × and the automatic close only hide the window. A click on the
+  icon in the notification area opens it again; its menu has lock all, unlock all and exit.
 
 ## FAQ
 
@@ -43,6 +48,9 @@ then fails and the log shows why.
 
 **What does "ForceDismount" mean?**
 The drive is locked even if programs are still using it. Save open files first, otherwise unsaved changes are lost.
+
+**I moved the EXE and autostart stopped working.**
+The task remembers the path of the EXE. Turn "Mit Windows starten" off and on again once.
 
 **Where are the settings stored?**
 In `%APPDATA%\GimboLocker`: `volumes.json` (listed drives) and `settings.json` (options). "Entfernen" (remove) only takes a drive off

@@ -6,9 +6,9 @@
 
 # Gimbo Locker
 
-**BitLocker-Laufwerke mit einem Klick wieder sperren.**
+**BitLocker-Laufwerke mit einem Klick sperren und entsperren.**
 
-Laufwerke einmal eintragen · einzeln oder alle auf einmal sperren · Status auf einen Blick · auf Wunsch automatisch beim Start · Protokoll
+Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Status auf einen Blick · Autostart mit Adminrechten · Infobereich · Protokoll
 
 [Download](../../releases/latest) · [Bauen](#bauen) · [So gehts](#so-gehts) · [Häufige Fragen](#häufige-fragen) · [Änderungen](CHANGELOG.md)
 
@@ -24,13 +24,18 @@ Laufwerke einmal eintragen · einzeln oder alle auf einmal sperren · Status auf
 2. Unter **Laufwerk hinzufügen** ein entsperrtes BitLocker-Laufwerk wählen und **Hinzufügen** drücken. Die Liste merkt sich das Programm.
 3. **Sperren** bei einem Laufwerk oder **Alle sperren** für alle eingetragenen. Gimbo Locker fragt vorher nach, sperrt mit
    `manage-bde -lock … -ForceDismount` und prüft danach, ob das Laufwerk wirklich gesperrt ist.
-4. Entsperren geht wie gewohnt über den Explorer (Doppelklick aufs Laufwerk, Kennwort oder Wiederherstellungsschlüssel).
+4. **Entsperren** bei einem gesperrten Laufwerk fragt nach dessen BitLocker-Kennwort. **Alle entsperren** fragt der Reihe nach
+   für jedes gesperrte Laufwerk; **Abbrechen** beendet die Runde. Bei falschem Kennwort fragt es erneut.
 
 Weitere Schalter:
 
-- **Beim Start automatisch sperren**: Jeder Start sperrt alle eingetragenen Laufwerke ohne Nachfrage. Praktisch als Verknüpfung
-  oder geplante Aufgabe, etwa beim Abmelden.
+- **Beim Programmstart automatisch sperren**: Jeder Start von Gimbo Locker sperrt alle eingetragenen Laufwerke ohne Nachfrage.
 - **Nach Abschluss automatisch schließen**: Ist alles gesperrt, schließt sich das Fenster nach der gewählten Zeit (3 Sekunden bis 5 Minuten).
+- **Mit Windows starten (mit Adminrechten)**: legt eine Aufgabe in der Aufgabenplanung an, die Gimbo Locker bei deiner Anmeldung
+  mit Adminrechten startet, ohne Rückfrage der Benutzerkontensteuerung. Ausschalten entfernt die Aufgabe wieder.
+- **Minimiert starten**: Das Fenster startet minimiert, mit „In den Infobereich“ gleich unsichtbar im Infobereich.
+- **Beim Schließen in den Infobereich**: × und das automatische Schließen blenden das Fenster nur aus. Das Symbol im Infobereich
+  öffnet es per Klick wieder; sein Menü hat *Alle sperren*, *Alle entsperren* und *Beenden*.
 
 ## Häufige Fragen
 
@@ -44,6 +49,9 @@ sperren, die Sperre schlägt dann fehl und das Protokoll zeigt den Grund.
 **Was bedeutet „ForceDismount“?**
 Das Laufwerk wird auch dann gesperrt, wenn noch Programme darauf zugreifen. Offene Dateien vorher speichern, sonst gehen
 ungespeicherte Änderungen verloren.
+
+**Ich habe die EXE verschoben, der Autostart geht nicht mehr.**
+Die Aufgabe merkt sich den Pfad der EXE. „Mit Windows starten“ einmal aus- und wieder einschalten.
 
 **Wo liegen die Einstellungen?**
 In `%APPDATA%\GimboLocker`: `volumes.json` (eingetragene Laufwerke) und `settings.json` (Schalter). „Entfernen“ nimmt ein Laufwerk

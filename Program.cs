@@ -11,8 +11,14 @@ internal static class Program
     [STAThread]
     static void Main()
     {
+        // one instance only: a second start (e.g. from the start menu while autostart runs in the tray) shows the first window
+        using var mutex = new Mutex(true, "GimboLocker.Instance", out bool first);
+        using var show = new EventWaitHandle(false, EventResetMode.AutoReset, "GimboLocker.Show");
+        if (!first) { show.Set(); return; }
         ApplicationConfiguration.Initialize();
-        Application.Run(new MainForm());
+        var form = new MainForm();
+        ThreadPool.RegisterWaitForSingleObject(show, (_, _) => { if (form.IsHandleCreated) form.BeginInvoke(form.ShowFromTray); }, null, -1, false);
+        Application.Run(form);
     }
 }
 
@@ -24,14 +30,26 @@ sealed class MainForm : Form
     readonly Color cyan = Color.FromArgb(34, 211, 238);
     readonly Color green = Color.FromArgb(74, 222, 128);
     readonly Color muted = Color.FromArgb(145, 163, 184);
+    readonly Color amber = Color.FromArgb(251, 191, 36);       // same yellow as the "ENTSPERRT" state
+    readonly Color unlockBack = Color.FromArgb(70, 54, 18);
     readonly string configDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GimboLocker");
     string ConfigPath => Path.Combine(configDir, "volumes.json");
     string SettingsPath => Path.Combine(configDir, "settings.json");
     bool autoClose = false;
     bool autoLockOnStart = false;
     int autoCloseSeconds = 5;
-    readonly CheckBox autoLockCheck = new() { Text = "Beim Start automatisch sperren", AutoSize = true, ForeColor = Color.FromArgb(190, 205, 220), BackColor = Color.Transparent, Font = new Font("Segoe UI", 8) };
-    readonly CheckBox autoCloseCheck = new() { Text = "Nach Abschluss automatisch schließen", AutoSize = true, ForeColor = Color.FromArgb(190, 205, 220), BackColor = Color.Transparent, Font = new Font("Segoe UI", 8) };
+    bool closeToTray = false;
+    bool startMinimized = false;
+    bool exiting;           // true only for "Beenden" in the tray menu: then closing really ends the program
+    bool syncingAutostart;  // suppresses the checkbox handler while the state is read from the task scheduler
+    const string TaskName = "Gimbo Locker";
+    static CheckBox Option(string text) => new() { Text = text, AutoSize = true, ForeColor = Color.FromArgb(190, 205, 220), BackColor = Color.Transparent, Font = new Font("Segoe UI", 8) };
+    readonly CheckBox autoLockCheck = Option("Beim Programmstart automatisch sperren");
+    readonly CheckBox autoCloseCheck = Option("Nach Abschluss automatisch schließen");
+    readonly CheckBox autostartCheck = Option("Mit Windows starten (mit Adminrechten)");
+    readonly CheckBox minimizedCheck = Option("Minimiert starten");
+    readonly CheckBox trayCheck = Option("Beim Schließen in den Infobereich");
+    readonly NotifyIcon tray = new() { Text = "Gimbo Locker" };
     readonly ComboBox closeDelay = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 92, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(23, 39, 60), ForeColor = Color.White, Font = new Font("Segoe UI", 9), DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 24 };
 
     readonly FlowLayoutPanel volumeList = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(0, 0, 8, 0) };
@@ -43,7 +61,7 @@ sealed class MainForm : Form
     readonly List<string> managed = new();
     readonly Dictionary<string, string> states = new();
     bool busy;
-    const int BaseWindowHeight = 610; // window height without drives; grows per drive up to three
+    const int BaseWindowHeight = 634; // window height without drives; grows per drive up to three
     const int PerVolumeGrowth = 78;
     bool adjustingWindowSize;
 
@@ -51,10 +69,10 @@ sealed class MainForm : Form
     {
         Text = "GIMBO LOCKER";
         FormBorderStyle = FormBorderStyle.None;
-        MinimumSize = new Size(850, 650);
+        MinimumSize = new Size(870, 674);
         Padding = new Padding(1);
         SetStyle(ControlStyles.ResizeRedraw, true);
-        Size = new Size(1000, 720);
+        Size = new Size(1000, 744);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = bg;
         ForeColor = Color.White;
@@ -79,8 +97,16 @@ sealed class MainForm : Form
         LoadSettings();
         autoLockCheck.Checked = autoLockOnStart;
         autoCloseCheck.Checked = autoClose;
+        minimizedCheck.Checked = startMinimized;
+        trayCheck.Checked = closeToTray;
         if (!closeDelay.Items.Contains(autoCloseSeconds)) closeDelay.Items.Add(autoCloseSeconds);
         closeDelay.SelectedItem = autoCloseSeconds;
+        tray.Icon = Icon;
+        tray.ContextMenuStrip = TrayMenu();
+        tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowFromTray(); };
+        tray.Visible = true;
+        if (startMinimized) WindowState = FormWindowState.Minimized;
+        Shown += (_, _) => { if (startMinimized && closeToTray) Hide(); };
         RefreshDrives();
         Shown += async (_, _) => await StartupSequence();
         Log("GIMBO LOCKER gestartet. Administratorrechte aktiv.");
@@ -91,7 +117,7 @@ sealed class MainForm : Form
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Padding = new Padding(26, 22, 26, 20) };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 132));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 156));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 150));
         Controls.Add(root);
@@ -139,6 +165,9 @@ sealed class MainForm : Form
         lockAll.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         lockAll.Location = new Point(actions.Width - 145, 25);
         lockAll.Click += async (_, _) => await LockAll();
+        var unlockAll = MakeButton("🔓  Alle entsperren", unlockBack, amber, 150);
+        unlockAll.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        unlockAll.Click += async (_, _) => await UnlockAll();
         autoLockCheck.Location = new Point(0, 73);
         autoLockCheck.Checked = autoLockOnStart;
         autoLockCheck.CheckedChanged += (_, _) =>
@@ -172,8 +201,17 @@ sealed class MainForm : Form
                 Rectangle.Inflate(e.Bounds, -10, 0), Color.FromArgb(235, 243, 250), TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         };
         closeDelay.SelectedIndexChanged += (_, _) => { if (closeDelay.SelectedItem is int n) { autoCloseSeconds = n; SaveSettings(); } };
-        actions.Resize += (_, _) => lockAll.Location = new Point(actions.Width - lockAll.Width, 25);
-        actions.Controls.AddRange(new Control[] { addLabel, drivePicker, add, refresh, lockAll, autoLockCheck, autoCloseCheck, delayCaption, closeDelay });
+        // third column: how the program starts and closes
+        autostartCheck.Location = new Point(560, 73);
+        autostartCheck.CheckedChanged += async (_, _) => { if (!syncingAutostart) await SetAutostart(autostartCheck.Checked); };
+        minimizedCheck.Location = new Point(560, 101);
+        minimizedCheck.CheckedChanged += (_, _) => { startMinimized = minimizedCheck.Checked; SaveSettings(); };
+        trayCheck.Location = new Point(560, 129);
+        trayCheck.CheckedChanged += (_, _) => { closeToTray = trayCheck.Checked; SaveSettings(); };
+        void PlaceRight() { lockAll.Location = new Point(actions.Width - lockAll.Width, 25); unlockAll.Location = new Point(lockAll.Left - unlockAll.Width - 10, 25); }
+        actions.Resize += (_, _) => PlaceRight();
+        PlaceRight();
+        actions.Controls.AddRange(new Control[] { addLabel, drivePicker, add, refresh, unlockAll, lockAll, autoLockCheck, autoCloseCheck, delayCaption, closeDelay, autostartCheck, minimizedCheck, trayCheck });
         root.Controls.Add(actions, 0, 2);
 
         var listPanel = new RoundedPanel { Dock = DockStyle.Fill, BackColor = panel, Padding = new Padding(12), CornerRadius = 14 };
@@ -220,6 +258,10 @@ sealed class MainForm : Form
 
     async Task StartupSequence()
     {
+        // the task scheduler is the truth for autostart (it can be changed outside the program)
+        syncingAutostart = true;
+        autostartCheck.Checked = (await RunProcess("schtasks.exe", $"/Query /TN \"{TaskName}\"")).ExitCode == 0;
+        syncingAutostart = false;
         await RefreshStatusesAsync();
         if (autoLockOnStart && managed.Count > 0)
         {
@@ -260,6 +302,8 @@ sealed class MainForm : Form
                     autoClose = settings.AutoClose;
                     autoLockOnStart = settings.AutoLockOnStart;
                     autoCloseSeconds = Math.Clamp(settings.AutoCloseSeconds, 1, 300);
+                    closeToTray = settings.CloseToTray;
+                    startMinimized = settings.StartMinimized;
                 }
             }
         }
@@ -271,7 +315,7 @@ sealed class MainForm : Form
         try
         {
             Directory.CreateDirectory(configDir);
-            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(new AppSettings { AutoClose = autoClose, AutoLockOnStart = autoLockOnStart, AutoCloseSeconds = autoCloseSeconds }, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(new AppSettings { AutoClose = autoClose, AutoLockOnStart = autoLockOnStart, AutoCloseSeconds = autoCloseSeconds, CloseToTray = closeToTray, StartMinimized = startMinimized }, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch (Exception ex) { Log("Einstellungen konnten nicht gespeichert werden: " + ex.Message); }
     }
@@ -281,6 +325,8 @@ sealed class MainForm : Form
         public bool AutoClose { get; set; }
         public bool AutoLockOnStart { get; set; }
         public int AutoCloseSeconds { get; set; } = 5;
+        public bool CloseToTray { get; set; }
+        public bool StartMinimized { get; set; }
     }
 
     async Task AutoCloseIfEnabled()
@@ -295,6 +341,7 @@ sealed class MainForm : Form
             await Task.Delay(1000);
         }
         Close();
+        if (!IsDisposed) SetStatus("BEREIT", green);   // with "in den Infobereich" the window only hides
     }
 
     string NormalizeDrive(string? value)
@@ -383,11 +430,12 @@ sealed class MainForm : Form
             var remove = MakeButton("Entfernen", Color.FromArgb(63, 40, 48), Color.FromArgb(252, 165, 165), 94);
             remove.Location = new Point(card.Width - 108, 18); remove.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             remove.Click += (_, _) => RemoveDrive(d);
-            var lockBtn = MakeButton("Sperren", Color.FromArgb(20, 91, 83), green, 90);
-            lockBtn.Location = new Point(card.Width - 210, 18); lockBtn.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            lockBtn.Enabled = state != "Gesperrt" && state != "Prüfe…";
-            lockBtn.Click += async (_, _) => await LockOne(d);
-            card.Controls.AddRange(new Control[] { drive, desc, stateLabel, lockBtn, remove });
+            bool locked = state == "Gesperrt";
+            var actionBtn = locked ? MakeButton("Entsperren", unlockBack, amber, 100) : MakeButton("Sperren", Color.FromArgb(20, 91, 83), green, 100);
+            actionBtn.Location = new Point(card.Width - 218, 18); actionBtn.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            actionBtn.Enabled = state != "Prüfe…";
+            actionBtn.Click += async (_, _) => { if (locked) await UnlockOne(d); else await LockOne(d); };
+            card.Controls.AddRange(new Control[] { drive, desc, stateLabel, actionBtn, remove });
             volumeList.Controls.Add(card);
         }
         countLabel.Text = managed.Count.ToString();
@@ -432,9 +480,9 @@ sealed class MainForm : Form
                 card.Width = width;
                 foreach (Control child in card.Controls)
                 {
-                    if (child is Button button && (button.Text == "Sperren" || button.Text == "Entfernen"))
+                    if (child is Button button && (button.Text is "Sperren" or "Entsperren" or "Entfernen"))
                     {
-                        button.Left = button.Text == "Entfernen" ? card.Width - 108 : card.Width - 210;
+                        button.Left = button.Text == "Entfernen" ? card.Width - 108 : card.Width - 218;
                     }
                 }
             }
@@ -477,6 +525,120 @@ sealed class MainForm : Form
         else Log($"FEHLER: Sperrung von {drive} nicht bestätigt. {TrimOutput(result.Output)}");
     }
 
+    async Task UnlockOne(string drive)
+    {
+        await UnlockDrive(drive);
+        await RefreshAfterLock();
+    }
+
+    async Task UnlockAll()
+    {
+        var targets = managed.Where(d => states.GetValueOrDefault(d) == "Gesperrt").ToList();
+        if (targets.Count == 0) { MessageBox.Show("Kein verwaltetes Laufwerk ist gesperrt.", "GIMBO LOCKER"); return; }
+        // one password prompt per drive, in order; "Abbrechen" ends the round
+        foreach (var d in targets) if (!await UnlockDrive(d)) break;
+        await RefreshAfterLock();
+    }
+
+    // false when the user cancelled the password prompt
+    async Task<bool> UnlockDrive(string drive)
+    {
+        string? error = null;
+        while (true)
+        {
+            var password = AskPassword(drive, error);
+            if (password == null) { Log($"Entsperren von {drive} abgebrochen."); return false; }
+            SetStatus("ENTSPERREN LÄUFT…", cyan);
+            Log($"Entsperre {drive} …");
+            // drive is validated by NormalizeDrive (letter + colon), the password is quoted for a PowerShell string
+            var result = await RunPowerShell(
+                $"$v = Get-CimInstance -Namespace root/CIMV2/Security/MicrosoftVolumeEncryption -ClassName Win32_EncryptableVolume -Filter \"DriveLetter='{drive}'\"\n" +
+                $"if ($v) {{ 'RESULT:' + (Invoke-CimMethod -InputObject $v -MethodName UnlockWithPassphrase -Arguments @{{ PassPhrase = '{password.Replace("'", "''")}' }}).ReturnValue }} else {{ 'RESULT:kein-BitLocker-Volume' }}");
+            var m = Regex.Match(result.Output, @"RESULT:(\S+)");
+            string code = m.Success ? m.Groups[1].Value : "unbekannt";
+            if (code == "0")
+            {
+                states[drive] = ParseLockState((await RunManageBde("-status " + drive)).Output);
+                Log($"ERFOLG: {drive} wurde entsperrt.");
+                return true;
+            }
+            // 2150694951 = 0x80310027 FVE_E_FAILED_AUTHENTICATION
+            error = code == "2150694951" ? "Kennwort falsch. Bitte erneut eingeben." : $"Entsperren fehlgeschlagen (Code {code}).";
+            Log($"FEHLER: {drive} nicht entsperrt. {error}");
+        }
+    }
+
+    string? AskPassword(string drive, string? error)
+    {
+        using var dlg = new Form
+        {
+            Text = $"{drive} entsperren", FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent,
+            ClientSize = new Size(420, error == null ? 168 : 192), MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false,
+            BackColor = bg, ForeColor = Color.White, Font = new Font("Segoe UI", 10), Icon = Icon
+        };
+        try { int dark = 1; DwmSetWindowAttribute(dlg.Handle, 20, ref dark, sizeof(int)); } catch { }   // dark title bar
+        var caption = new Label { Text = $"BITLOCKER-KENNWORT FÜR {drive}", ForeColor = muted, Font = new Font("Segoe UI", 8, FontStyle.Bold), AutoSize = true, Location = new Point(20, 18) };
+        var host = new Panel { BackColor = panel2, Location = new Point(20, 42), Size = new Size(380, 36), Padding = new Padding(10, 8, 10, 0) };
+        var box = new TextBox { UseSystemPasswordChar = true, BorderStyle = BorderStyle.None, BackColor = panel2, ForeColor = Color.White, Dock = DockStyle.Fill };
+        host.Controls.Add(box);
+        var errorLabel = new Label { Text = error ?? "", ForeColor = Color.FromArgb(252, 165, 165), Font = new Font("Segoe UI", 9), AutoSize = true, Location = new Point(20, 88), Visible = error != null };
+        int y = dlg.ClientSize.Height - 56;
+        var ok = MakeButton("Entsperren", cyan, bg, 120); ok.Location = new Point(280, y); ok.DialogResult = DialogResult.OK;
+        var cancel = MakeButton("Abbrechen", panel2, Color.White, 110); cancel.Location = new Point(160, y); cancel.DialogResult = DialogResult.Cancel;
+        dlg.Controls.AddRange(new Control[] { caption, host, errorLabel, ok, cancel });
+        dlg.AcceptButton = ok; dlg.CancelButton = cancel;
+        dlg.Shown += (_, _) => box.Focus();
+        return dlg.ShowDialog(Visible ? this : null) == DialogResult.OK && box.Text.Length > 0 ? box.Text : null;
+    }
+
+    async Task SetAutostart(bool on)
+    {
+        // a logon task with highest privileges starts the admin program without a UAC prompt;
+        // shortcut: the task stores the EXE path, after moving the EXE switch autostart off and on again
+        string exe = (Environment.ProcessPath ?? Application.ExecutablePath).Replace("'", "''");
+        var result = await RunPowerShell(on
+            ? $"$u = \"$env:USERDOMAIN\\$env:USERNAME\"\n" +
+              $"$a = New-ScheduledTaskAction -Execute '{exe}'\n" +
+              "$t = New-ScheduledTaskTrigger -AtLogOn -User $u\n" +
+              "$p = New-ScheduledTaskPrincipal -UserId $u -LogonType Interactive -RunLevel Highest\n" +
+              "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit 0\n" +
+              $"Register-ScheduledTask -TaskName '{TaskName}' -Action $a -Trigger $t -Principal $p -Settings $s -Force | Out-Null; 'RESULT:ok'"
+            : $"Unregister-ScheduledTask -TaskName '{TaskName}' -Confirm:$false -ErrorAction SilentlyContinue; 'RESULT:ok'");
+        if (result.Output.Contains("RESULT:ok")) { Log(on ? "Autostart eingerichtet (Aufgabenplanung, mit Adminrechten)." : "Autostart entfernt."); return; }
+        Log("FEHLER: Autostart konnte nicht geändert werden. " + TrimOutput(result.Output));
+        syncingAutostart = true; autostartCheck.Checked = !on; syncingAutostart = false;
+    }
+
+    ContextMenuStrip TrayMenu()
+    {
+        var menu = new ContextMenuStrip { ShowImageMargin = false, BackColor = panel, ForeColor = Color.White, Font = new Font("Segoe UI", 9), Renderer = new DarkMenuRenderer(panel2) };
+        menu.Items.Add("Öffnen", null, (_, _) => ShowFromTray());
+        menu.Items.Add("Alle sperren", null, async (_, _) => { ShowFromTray(); await LockAll(); });
+        menu.Items.Add("Alle entsperren", null, async (_, _) => { ShowFromTray(); await UnlockAll(); });
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Beenden", null, (_, _) => { exiting = true; Close(); });
+        return menu;
+    }
+
+    public void ShowFromTray()
+    {
+        Show();
+        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        Activate();
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (closeToTray && !exiting && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); return; }
+        base.OnFormClosing(e);
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        tray.Dispose();   // otherwise the icon stays in the notification area until the mouse passes over it
+        base.OnFormClosed(e);
+    }
+
     async Task RefreshAfterLock()
     {
         RenderVolumes();
@@ -485,14 +647,21 @@ sealed class MainForm : Form
         await Task.Delay(250);
     }
 
-    async Task<(int ExitCode, string Output)> RunManageBde(string args)
+    Task<(int ExitCode, string Output)> RunManageBde(string args) => RunProcess("manage-bde.exe", args);
+
+    // the script goes in through stdin, so passwords never show up in a command line
+    Task<(int ExitCode, string Output)> RunPowerShell(string script) =>
+        RunProcess("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command -", script + "\nexit\n");
+
+    async Task<(int ExitCode, string Output)> RunProcess(string file, string args, string? input = null)
     {
         return await Task.Run(() =>
         {
             try
             {
-                var psi = new ProcessStartInfo("manage-bde.exe", args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
+                var psi = new ProcessStartInfo(file, args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = input != null, CreateNoWindow = true };
                 using var p = Process.Start(psi)!;
+                if (input != null) { p.StandardInput.Write(input); p.StandardInput.Close(); }
                 string stdout = p.StandardOutput.ReadToEnd();
                 string stderr = p.StandardError.ReadToEnd();
                 p.WaitForExit();
@@ -598,6 +767,26 @@ sealed class RoundedButton : Button
         using var brush = new SolidBrush(BackColor);
         e.Graphics.FillPath(brush, path);
         TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, ForeColor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+    }
+}
+
+sealed class DarkMenuRenderer(Color hover) : ToolStripProfessionalRenderer
+{
+    static readonly Color Line = Color.FromArgb(38, 57, 79);
+    protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+    {
+        using var b = new SolidBrush(e.Item.Selected ? hover : e.ToolStrip?.BackColor ?? hover);
+        e.Graphics.FillRectangle(b, new Rectangle(Point.Empty, e.Item.Size));
+    }
+    protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+    {
+        using var p = new Pen(Line);
+        e.Graphics.DrawRectangle(p, 0, 0, e.AffectedBounds.Width - 1, e.AffectedBounds.Height - 1);
+    }
+    protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+    {
+        using var p = new Pen(Line);
+        e.Graphics.DrawLine(p, 6, e.Item.Height / 2, e.Item.Width - 6, e.Item.Height / 2);
     }
 }
 
