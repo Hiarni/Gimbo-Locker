@@ -1,0 +1,62 @@
+<div align="center">
+
+<img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1e9-1f1ea.svg" width="18" alt="DE"> <a href="README.md">Deutsch</a> &nbsp;·&nbsp; <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ec-1f1e7.svg" width="18" alt="GB"> <b>English</b>
+
+<img src="docs/icon.png" width="112" alt="Gimbo Locker">
+
+# Gimbo Locker
+
+**Lock your BitLocker drives again with one click.**
+
+Add drives once · lock one or all at once · status at a glance · optionally on start · log
+
+[Build](#build) · [How it works](#how-it-works) · [FAQ](#faq) · [Changes](CHANGELOG.en.md)
+
+<sub>Windows 10/11 (64-bit) · uses the Windows tool <code>manage-bde</code> · needs administrator rights · interface in German</sub>
+
+</div>
+
+![Gimbo Locker with three managed drives](docs/screenshots/main.png)
+
+## How it works
+
+1. Start Gimbo Locker (it asks for administrator rights; without them no drive can be locked).
+2. Under **Laufwerk hinzufügen** (add drive) pick an unlocked BitLocker drive and press **Hinzufügen**. The list is remembered.
+3. **Sperren** (lock) on a drive or **Alle sperren** (lock all) for every listed drive. Gimbo Locker asks first, locks with
+   `manage-bde -lock … -ForceDismount` and then checks that the drive really is locked.
+4. Unlock as usual in Explorer (double-click the drive, password or recovery key).
+
+More options:
+
+- **Beim Start automatisch sperren** (lock on start): every start locks all listed drives without asking. Handy as a shortcut
+  or scheduled task, for example at sign-out.
+- **Nach Abschluss automatisch schließen** (close when done): once everything is locked, the window closes after the chosen time (3 seconds to 5 minutes).
+
+## FAQ
+
+**Why does Gimbo Locker need administrator rights?**
+`manage-bde` can only lock drives and read their status with admin rights.
+
+**Which drives can be locked?**
+BitLocker-encrypted data and removable drives. The Windows drive (usually C:) cannot be locked while Windows is running; the lock
+then fails and the log shows why.
+
+**What does "ForceDismount" mean?**
+The drive is locked even if programs are still using it. Save open files first, otherwise unsaved changes are lost.
+
+**Where are the settings stored?**
+In `%APPDATA%\GimboLocker`: `volumes.json` (listed drives) and `settings.json` (options). "Entfernen" (remove) only takes a drive off
+the list; it is not unlocked.
+
+## Build
+
+1. Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+2. Run `BUILD-EXE.bat`. The result is `publish\GIMBO-LOCKER.exe` (a single EXE with .NET built in).
+
+<p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Locker"></p>
+
+## License and legal
+
+- [MIT License](LICENSE) © 2026 Hiarni.
+- Provided without warranty. Keep the BitLocker recovery key of every drive in a safe place.
+- Microsoft, Windows and BitLocker are trademarks of the Microsoft group of companies. Gimbo Locker is not affiliated with Microsoft.

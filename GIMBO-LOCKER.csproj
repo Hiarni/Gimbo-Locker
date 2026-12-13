@@ -9,5 +9,7 @@
     <AssemblyName>GIMBO-LOCKER</AssemblyName>
     <ApplicationIcon>gimbo-locker.ico</ApplicationIcon>
     <RootNamespace>GimboLocker</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>Gimbo Locker</Product>
   </PropertyGroup>
 </Project>
