@@ -2,7 +2,7 @@ name: Build
 
 # Every push to main builds the single-file EXE. A <Version> from GIMBO-LOCKER.csproj without a tag yet becomes
 # a release: tag v<version>, Gimbo-Locker-Setup-v<version>.exe (Inno Setup, GimboLocker.iss) and
-# Gimbo-Locker-v<version>-Portable-win-x64.exe, notes from CHANGELOG.md / CHANGELOG.en.md.
+# Gimbo-Locker-v<version>-Portable-win-x64.zip (EXE + LICENSE.txt), notes from CHANGELOG.md / CHANGELOG.en.md.
 on:
   push:
     branches: [main]
@@ -37,7 +37,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "publish failed" }
           $product = (Get-Item publish\GIMBO-LOCKER.exe).VersionInfo.ProductVersion
           if ($product -notlike "$version*") { throw "exe reports $product, csproj $version" }
-          Copy-Item publish\GIMBO-LOCKER.exe "Gimbo-Locker-v$version-Portable-win-x64.exe"
+          Copy-Item LICENSE publish\LICENSE.txt
+          Compress-Archive -Path publish\GIMBO-LOCKER.exe, publish\LICENSE.txt -DestinationPath "Gimbo-Locker-v$version-Portable-win-x64.zip" -CompressionLevel Optimal
           $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $iscc) {
             choco install innosetup --no-progress -y | Out-Null
@@ -46,7 +47,7 @@ jobs:
           if (-not $iscc) { throw 'Inno Setup (ISCC.exe) not found' }
           & $iscc "/DAppVersion=$version" GimboLocker.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
-          Get-Item "Gimbo-Locker-Setup-v$version.exe", "Gimbo-Locker-v$version-Portable-win-x64.exe" | Format-Table Name, Length
+          Get-Item "Gimbo-Locker-Setup-v$version.exe", "Gimbo-Locker-v$version-Portable-win-x64.zip" | Format-Table Name, Length
           "VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
       - name: Release
@@ -70,4 +71,4 @@ jobs:
             section CHANGELOG.en.md
           } > notes.md
           grep -q '^- ' notes.md || { echo "no changelog entry for $VERSION"; exit 1; }
-          gh release create "$tag" "Gimbo-Locker-Setup-v$VERSION.exe" "Gimbo-Locker-v$VERSION-Portable-win-x64.exe" --title "Gimbo Locker v$VERSION" --notes-file notes.md --target "$GITHUB_SHA" --latest
+          gh release create "$tag" "Gimbo-Locker-Setup-v$VERSION.exe" "Gimbo-Locker-v$VERSION-Portable-win-x64.zip" --title "Gimbo Locker v$VERSION" --notes-file notes.md --target "$GITHUB_SHA" --latest

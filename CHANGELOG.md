@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.1.2
+
+- Die portable Version kommt jetzt als ZIP wie bei Gimbo Wall: `Gimbo-Locker-v…-Portable-win-x64.zip` mit `GIMBO-LOCKER.exe` und der Lizenz
+
 ## 1.1.1
 
 - Neu als Setup: installiert Gimbo Locker unter „Programme“ mit Startmenü-Eintrag, auf Wunsch Desktop-Verknüpfung, deinstallierbar unter „Apps“ (entfernt dabei auch die Autostart-Aufgabe)

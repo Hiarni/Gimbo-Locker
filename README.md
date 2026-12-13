@@ -12,7 +12,7 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Status
 
 [Download](../../releases/latest) · [Bauen](#bauen) · [So gehts](#so-gehts) · [Häufige Fragen](#häufige-fragen) · [Änderungen](CHANGELOG.md)
 
-<sub>Windows 10/11 (64 Bit) · Setup oder portable EXE · nutzt das Windows-Werkzeug <code>manage-bde</code> · braucht Administratorrechte · Oberfläche Deutsch</sub>
+<sub>Windows 10/11 (64 Bit) · Setup oder portable ZIP · nutzt das Windows-Werkzeug <code>manage-bde</code> · braucht Administratorrechte · Oberfläche Deutsch</sub>
 
 </div>
 
@@ -21,7 +21,7 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Status
 ## So gehts
 
 1. Aus den [Releases](../../releases/latest) **`Gimbo-Locker-Setup-v….exe`** laden und installieren (Startmenü, auf Wunsch Desktop,
-   deinstallierbar unter „Apps“) oder die **portable** `Gimbo-Locker-v…-Portable-win-x64.exe` ohne Installation starten.
+   deinstallierbar unter „Apps“) oder die **portable** `Gimbo-Locker-v…-Portable-win-x64.zip` entpacken und `GIMBO-LOCKER.exe` ohne Installation starten.
    Gimbo Locker fragt nach Administratorrechten, ohne sie lässt sich kein Laufwerk sperren.
 2. Unter **Laufwerk hinzufügen** ein entsperrtes BitLocker-Laufwerk wählen und **Hinzufügen** drücken. Die Liste merkt sich das Programm.
 3. **Sperren** bei einem Laufwerk oder **Alle sperren** für alle eingetragenen. Gimbo Locker fragt vorher nach, sperrt mit
