@@ -20,7 +20,7 @@ Laufwerke einmal eintragen · einzeln oder alle auf einmal sperren · Status auf
 
 ## So gehts
 
-1. Gimbo Locker starten (fragt nach Administratorrechten, ohne sie lässt sich kein Laufwerk sperren).
+1. `Gimbo-Locker-v…-win-x64.exe` aus den [Releases](../../releases/latest) laden und starten (keine Installation nötig). Es fragt nach Administratorrechten, ohne sie lässt sich kein Laufwerk sperren.
 2. Unter **Laufwerk hinzufügen** ein entsperrtes BitLocker-Laufwerk wählen und **Hinzufügen** drücken. Die Liste merkt sich das Programm.
 3. **Sperren** bei einem Laufwerk oder **Alle sperren** für alle eingetragenen. Gimbo Locker fragt vorher nach, sperrt mit
    `manage-bde -lock … -ForceDismount` und prüft danach, ob das Laufwerk wirklich gesperrt ist.

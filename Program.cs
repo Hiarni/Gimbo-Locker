@@ -43,7 +43,7 @@ sealed class MainForm : Form
     readonly List<string> managed = new();
     readonly Dictionary<string, string> states = new();
     bool busy;
-    const int BaseWindowHeight = 610; // Volume-Management-Bereich mit rund einem Drittel weniger Grund-Leerraum
+    const int BaseWindowHeight = 610; // window height without drives; grows per drive up to three
     const int PerVolumeGrowth = 78;
     bool adjustingWindowSize;
 

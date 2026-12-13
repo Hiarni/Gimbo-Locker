@@ -20,7 +20,7 @@ Add drives once · lock one or all at once · status at a glance · optionally o
 
 ## How it works
 
-1. Start Gimbo Locker (it asks for administrator rights; without them no drive can be locked).
+1. Download `Gimbo-Locker-v…-win-x64.exe` from [Releases](../../releases/latest) and start it (no installation needed). It asks for administrator rights; without them no drive can be locked.
 2. Under **Laufwerk hinzufügen** (add drive) pick an unlocked BitLocker drive and press **Hinzufügen**. The list is remembered.
 3. **Sperren** (lock) on a drive or **Alle sperren** (lock all) for every listed drive. Gimbo Locker asks first, locks with
    `manage-bde -lock … -ForceDismount` and then checks that the drive really is locked.
