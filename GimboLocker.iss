@@ -1,0 +1,65 @@
+﻿; Gimbo Locker – Setup (Inno Setup 6)
+; Bau: ISCC /DAppVersion=1.1.1 GimboLocker.iss  (erwartet die veröffentlichte EXE in publish\GIMBO-LOCKER.exe)
+
+#define AppName "Gimbo Locker"
+#define AppPublisher "Hiarni"
+#define AppURL "https://github.com/Hiarni/Gimbo-Locker"
+#define AppExeName "GIMBO-LOCKER.exe"
+
+[Setup]
+AppId={{B5CD794F-32BE-450D-A795-47A73BE1A9D8}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppVerName={#AppName} {#AppVersion}
+AppPublisher={#AppPublisher}
+AppPublisherURL={#AppURL}
+AppSupportURL={#AppURL}/issues
+AppUpdatesURL={#AppURL}/releases
+AppCopyright=© 2026 Hiarni · MIT-Lizenz
+VersionInfoVersion={#AppVersion}
+DefaultDirName={autopf}\{#AppName}
+DisableProgramGroupPage=yes
+OutputDir=.
+OutputBaseFilename=Gimbo-Locker-Setup-v{#AppVersion}
+SetupIconFile=assets\gimbo-locker.ico
+; without this Windows shows a generic icon under Apps
+UninstallDisplayIcon={app}\{#AppExeName},0
+UninstallDisplayName={#AppName}
+WizardImageFile=installer\installerWizard.bmp
+WizardSmallImageFile=installer\installerWizardSmall.bmp
+LicenseFile=LICENSE
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+PrivilegesRequired=admin
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+; the app runs only once (mutex in Program.cs): setup and uninstall ask to close it first
+AppMutex=GimboLocker.Instance
+CloseApplications=yes
+RestartApplications=no
+
+[Languages]
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[CustomMessages]
+german.DesktopShortcut=Gimbo Locker auf dem Desktop
+english.DesktopShortcut=Gimbo Locker on the desktop
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "publish\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent shellexec runascurrentuser
+
+[UninstallRun]
+; the autostart task ("Mit Windows starten" in the app) would otherwise point to a deleted file
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Gimbo Locker"" /F"; Flags: runhidden; RunOnceId: "RemoveAutostartTask"

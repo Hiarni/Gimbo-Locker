@@ -12,6 +12,11 @@
 
 </div>
 
+## 1.1.1
+
+- Neu als Setup: installiert Gimbo Locker unter „Programme“ mit Startmenü-Eintrag, auf Wunsch Desktop-Verknüpfung, deinstallierbar unter „Apps“ (entfernt dabei auch die Autostart-Aufgabe)
+- Die EXE ohne Installation heißt jetzt `Gimbo-Locker-v…-Portable-win-x64.exe`
+
 ## 1.1.0
 
 - Laufwerke lassen sich jetzt auch entsperren: einzeln oder alle der Reihe nach, mit Abfrage des BitLocker-Kennworts im Stil der App

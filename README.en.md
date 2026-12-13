@@ -12,7 +12,7 @@ Add drives once · lock and unlock one or all · status at a glance · autostart
 
 [Download](../../releases/latest) · [Build](#build) · [How it works](#how-it-works) · [FAQ](#faq) · [Changes](CHANGELOG.en.md)
 
-<sub>Windows 10/11 (64-bit) · uses the Windows tool <code>manage-bde</code> · needs administrator rights · interface in German</sub>
+<sub>Windows 10/11 (64-bit) · setup or portable EXE · uses the Windows tool <code>manage-bde</code> · needs administrator rights · interface in German</sub>
 
 </div>
 
@@ -20,7 +20,9 @@ Add drives once · lock and unlock one or all · status at a glance · autostart
 
 ## How it works
 
-1. Download `Gimbo-Locker-v…-win-x64.exe` from [Releases](../../releases/latest) and start it (no installation needed). It asks for administrator rights; without them no drive can be locked.
+1. From [Releases](../../releases/latest) download **`Gimbo-Locker-Setup-v….exe`** and install it (Start menu, optional desktop icon,
+   uninstall under "Apps"), or start the **portable** `Gimbo-Locker-v…-Portable-win-x64.exe` without installing.
+   Gimbo Locker asks for administrator rights; without them no drive can be locked.
 2. Under **Laufwerk hinzufügen** (add drive) pick an unlocked BitLocker drive and press **Hinzufügen**. The list is remembered.
 3. **Sperren** (lock) on a drive or **Alle sperren** (lock all) for every listed drive. Gimbo Locker asks first, locks with
    `manage-bde -lock … -ForceDismount` and then checks that the drive really is locked.
@@ -53,13 +55,14 @@ The drive is locked even if programs are still using it. Save open files first, 
 The task remembers the path of the EXE. Turn "Mit Windows starten" off and on again once.
 
 **Where are the settings stored?**
-In `%APPDATA%\GimboLocker`: `volumes.json` (listed drives) and `settings.json` (options). "Entfernen" (remove) only takes a drive off
+In `%APPDATA%\GimboLocker`: `volumes.json` (listed drives) and `settings.json` (options); uninstalling keeps them but removes the autostart task. "Entfernen" (remove) only takes a drive off
 the list; it is not unlocked.
 
 ## Build
 
 1. Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 2. Run `BUILD-EXE.bat`. The result is `publish\GIMBO-LOCKER.exe` (a single EXE with .NET built in).
+3. The setup is built with [Inno Setup 6](https://jrsoftware.org/isinfo.php): `ISCC /DAppVersion=X.Y.Z GimboLocker.iss`. Releases are built by the GitHub workflow.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Locker"></p>
 

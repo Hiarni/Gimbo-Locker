@@ -12,6 +12,11 @@
 
 </div>
 
+## 1.1.1
+
+- New setup: installs Gimbo Locker under Program Files with a Start menu entry, optional desktop shortcut, uninstall under "Apps" (also removes the autostart task)
+- The EXE without installation is now called `Gimbo-Locker-v…-Portable-win-x64.exe`
+
 ## 1.1.0
 
 - Drives can now be unlocked too: one at a time or all in turn, with a BitLocker password prompt in the style of the app
