@@ -12,12 +12,12 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-dotnet publish GIMBO-LOCKER.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "%~dp0publish"
+dotnet publish GimboLocker.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "%~dp0publish"
 if errorlevel 1 (
   echo Build fehlgeschlagen.
   pause
   exit /b 1
 )
 echo.
-echo Fertig: publish\GIMBO-LOCKER.exe
+echo Fertig: publish\GimboLocker.exe
 pause

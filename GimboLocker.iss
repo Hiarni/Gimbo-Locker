@@ -1,10 +1,10 @@
 ﻿; Gimbo Locker – Setup (Inno Setup 6)
-; Bau: ISCC /DAppVersion=X.Y.Z GimboLocker.iss  (erwartet die veröffentlichte EXE in publish\GIMBO-LOCKER.exe)
+; Bau: ISCC /DAppVersion=X.Y.Z GimboLocker.iss  (erwartet die veröffentlichte EXE in publish\GimboLocker.exe)
 
 #define AppName "Gimbo Locker"
 #define AppPublisher "Hiarni"
 #define AppURL "https://github.com/Hiarni/Gimbo-Locker"
-#define AppExeName "GIMBO-LOCKER.exe"
+#define AppExeName "GimboLocker.exe"
 
 [Setup]
 AppId={{B5CD794F-32BE-450D-A795-47A73BE1A9D8}
@@ -54,6 +54,10 @@ Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; GroupDescription: "{cm
 
 [Files]
 Source: "publish\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+; up to 1.1.3 the EXE was called GIMBO-LOCKER.exe
+Type: files; Name: "{app}\GIMBO-LOCKER.exe"
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"

@@ -269,8 +269,13 @@ sealed class MainForm : Form
             .Contains("RESULT:" + string.Join(",", probe.Select(c => (int)c))), "PowerShell-Übergabe verfälscht Zeichen");
 #endif
         syncingAutostart = true;
-        autostartCheck.Checked = (await RunProcess(Path.Combine(Sys, "schtasks.exe"), $"/Query /TN \"{TaskName}\"")).ExitCode == 0;
+        var task = await RunProcess(Path.Combine(Sys, "schtasks.exe"), $"/Query /TN \"{TaskName}\" /XML");
+        autostartCheck.Checked = task.ExitCode == 0;
         syncingAutostart = false;
+        // up to 1.1.3 the EXE was called GIMBO-LOCKER.exe: point a task from back then to this EXE
+        string exe = Environment.ProcessPath ?? Application.ExecutablePath;
+        if (autostartCheck.Checked && task.Output.Contains(Path.Combine(Path.GetDirectoryName(exe)!, "GIMBO-LOCKER.exe"), StringComparison.OrdinalIgnoreCase))
+            await SetAutostart(true);
         await RefreshStatusesAsync();
         if (autoLockOnStart && managed.Count > 0)
         {

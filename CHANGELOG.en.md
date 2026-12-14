@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.1.4
+
+- The program file is now called `GimboLocker.exe` instead of `GIMBO-LOCKER.exe` (like `GimboWall.exe`). The setup removes the old file, and an existing autostart is pointed to the new one on first start
+
 ## 1.1.3
 
 - Safer with admin rights: Gimbo Locker now starts its helper programs only from the Windows folder, and autostart with admin rights is only available in the installed version

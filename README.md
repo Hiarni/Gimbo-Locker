@@ -21,7 +21,7 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Status
 ## So gehts
 
 1. Aus den [Releases](../../releases/latest) **`Gimbo-Locker-Setup-v….exe`** laden und installieren (Startmenü, auf Wunsch Desktop,
-   deinstallierbar unter „Apps“) oder die **portable** `Gimbo-Locker-v…-Portable-win-x64.zip` entpacken und `GIMBO-LOCKER.exe` ohne Installation starten.
+   deinstallierbar unter „Apps“) oder die **portable** `Gimbo-Locker-v…-Portable-win-x64.zip` entpacken und `GimboLocker.exe` ohne Installation starten.
    Gimbo Locker fragt nach Administratorrechten, ohne sie lässt sich kein Laufwerk sperren.
 2. Unter **Laufwerk hinzufügen** ein entsperrtes BitLocker-Laufwerk wählen und **Hinzufügen** drücken. Die Liste merkt sich das Programm.
 3. **Sperren** bei einem Laufwerk oder **Alle sperren** für alle eingetragenen. Gimbo Locker fragt vorher nach, sperrt mit
@@ -65,7 +65,7 @@ nur aus der Liste, es wird dabei nicht entsperrt.
 ## Bauen
 
 1. [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) installieren.
-2. `BUILD-EXE.bat` starten. Die fertige Datei liegt danach in `publish\GIMBO-LOCKER.exe` (eine einzelne EXE, .NET ist eingebaut).
+2. `BUILD-EXE.bat` starten. Die fertige Datei liegt danach in `publish\GimboLocker.exe` (eine einzelne EXE, .NET ist eingebaut).
 3. Das Setup entsteht mit [Inno Setup 6](https://jrsoftware.org/isinfo.php): `ISCC /DAppVersion=X.Y.Z GimboLocker.iss`. Releases baut der Workflow auf GitHub.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Locker"></p>

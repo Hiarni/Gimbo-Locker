@@ -1,6 +1,6 @@
 name: Build
 
-# Every push to main builds the single-file EXE. A <Version> from GIMBO-LOCKER.csproj without a tag yet becomes
+# Every push to main builds the single-file EXE. A <Version> from GimboLocker.csproj without a tag yet becomes
 # a release: tag v<version>, Gimbo-Locker-Setup-v<version>.exe (Inno Setup, GimboLocker.iss) and
 # Gimbo-Locker-v<version>-Portable-win-x64.zip (EXE + LICENSE.txt), notes from CHANGELOG.md / CHANGELOG.en.md.
 on:
@@ -32,13 +32,13 @@ jobs:
       - name: Build and check
         shell: pwsh
         run: |
-          $version = ([xml](Get-Content GIMBO-LOCKER.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-          dotnet publish GIMBO-LOCKER.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+          $version = ([xml](Get-Content GimboLocker.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          dotnet publish GimboLocker.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
           if ($LASTEXITCODE -ne 0) { throw "publish failed" }
-          $product = (Get-Item publish\GIMBO-LOCKER.exe).VersionInfo.ProductVersion
+          $product = (Get-Item publish\GimboLocker.exe).VersionInfo.ProductVersion
           if ($product -notlike "$version*") { throw "exe reports $product, csproj $version" }
           Copy-Item LICENSE publish\LICENSE.txt
-          Compress-Archive -Path publish\GIMBO-LOCKER.exe, publish\LICENSE.txt -DestinationPath "Gimbo-Locker-v$version-Portable-win-x64.zip" -CompressionLevel Optimal
+          Compress-Archive -Path publish\GimboLocker.exe, publish\LICENSE.txt -DestinationPath "Gimbo-Locker-v$version-Portable-win-x64.zip" -CompressionLevel Optimal
           $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $iscc) {
             choco install innosetup --no-progress -y | Out-Null
@@ -58,7 +58,7 @@ jobs:
         run: |
           tag="v$VERSION"
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
-            echo "::notice::$tag exists already - no new release. For a release, raise <Version> in GIMBO-LOCKER.csproj."
+            echo "::notice::$tag exists already - no new release. For a release, raise <Version> in GimboLocker.csproj."
             exit 0
           fi
           section() { awk -v v="## $VERSION" '$0==v{on=1;next} /^## /{on=0} on' "$1"; }
