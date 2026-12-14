@@ -9,7 +9,7 @@
     <AssemblyName>GIMBO-LOCKER</AssemblyName>
     <ApplicationIcon>assets\gimbo-locker.ico</ApplicationIcon>
     <RootNamespace>GimboLocker</RootNamespace>
-    <Version>1.1.2</Version>
+    <Version>1.1.3</Version>
     <Product>Gimbo Locker</Product>
     <Company>Hiarni</Company>
     <Copyright>© 2026 Hiarni</Copyright>

@@ -12,6 +12,29 @@
 
 </div>
 
+## 1.1.3
+
+- Safer with admin rights: Gimbo Locker now starts its helper programs only from the Windows folder, and autostart with admin rights is only available in the installed version
+- Unlocking now also works with umlauts and special characters such as ä, ß or ’ in the password
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-en-8.svg" alt="8 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Security-EF4444?style=flat-square" alt="Security"></picture> | A same-named foreign EXE next to Gimbo Locker (e.g. in Downloads) is no longer started with admin rights instead of manage-bde, PowerShell or schtasks |
+| <picture><img src="https://img.shields.io/badge/Security-EF4444?style=flat-square" alt="Security"></picture> | "Mit Windows starten" refuses the portable EXE: in a freely writable folder anyone could swap it and have it start as admin at every sign-in |
+| <picture><img src="https://img.shields.io/badge/Unlock-F59E0B?style=flat-square" alt="Unlock"></picture> | Passwords with umlauts or ’ arrived garbled and were always rejected |
+| <picture><img src="https://img.shields.io/badge/Setup-10B981?style=flat-square" alt="Setup"></picture> | Autostart also works when the path to the EXE contains umlauts (e.g. C:\Users\Jürgen) |
+| <picture><img src="https://img.shields.io/badge/Status-3B82F6?style=flat-square" alt="Status"></picture> | Locked or unlocked is now detected on Windows in any language, not only German and English |
+| <picture><img src="https://img.shields.io/badge/Window-8B5CF6?style=flat-square" alt="Window"></picture> | After "Minimiert starten" the window opens at the right height, no more cut-off drive card |
+| <picture><img src="https://img.shields.io/badge/Unlock-F59E0B?style=flat-square" alt="Unlock"></picture> | Locking and unlocking no longer run at the same time (e.g. lock at start and "Alle entsperren" in the notification area) |
+| <picture><img src="https://img.shields.io/badge/Setup-10B981?style=flat-square" alt="Setup"></picture> | The setup always installs under "Program Files" |
+
+</details>
+
 ## 1.1.2
 
 - The portable version now comes as a ZIP like Gimbo Wall: `Gimbo-Locker-v…-Portable-win-x64.zip` with `GIMBO-LOCKER.exe` and the license

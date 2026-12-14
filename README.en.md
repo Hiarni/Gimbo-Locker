@@ -34,7 +34,8 @@ More options:
 - **Beim Programmstart automatisch sperren** (lock when the program starts): every start of Gimbo Locker locks all listed drives without asking.
 - **Nach Abschluss automatisch schließen** (close when done): once everything is locked, the window closes after the chosen time (3 seconds to 5 minutes).
 - **Mit Windows starten (mit Adminrechten)** (start with Windows): creates a Task Scheduler task that starts Gimbo Locker at your
-  sign-in with admin rights, without a User Account Control prompt. Turning it off removes the task.
+  sign-in with admin rights, without a User Account Control prompt. Turning it off removes the task. Only with the
+  installed version (setup).
 - **Minimiert starten** (start minimized): the window starts minimized, together with the option below hidden in the notification area.
 - **Beim Schließen in den Infobereich** (close to the notification area): × and the automatic close only hide the window. A click on the
   icon in the notification area opens it again; its menu has lock all, unlock all and exit.
@@ -51,8 +52,9 @@ then fails and the log shows why.
 **What does "ForceDismount" mean?**
 The drive is locked even if programs are still using it. Save open files first, otherwise unsaved changes are lost.
 
-**I moved the EXE and autostart stopped working.**
-The task remembers the path of the EXE. Turn "Mit Windows starten" off and on again once.
+**Why doesn't "Mit Windows starten" work with the portable version?**
+The task starts the EXE with admin rights at every sign-in. In a folder like "Downloads" any program could swap it and get
+admin rights unnoticed. So autostart only comes with the setup, which always installs Gimbo Locker under "Program Files".
 
 **Where are the settings stored?**
 In `%APPDATA%\GimboLocker`: `volumes.json` (listed drives) and `settings.json` (options); uninstalling keeps them but removes the autostart task. "Entfernen" (remove) only takes a drive off

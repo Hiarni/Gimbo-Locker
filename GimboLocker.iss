@@ -1,5 +1,5 @@
 ﻿; Gimbo Locker – Setup (Inno Setup 6)
-; Bau: ISCC /DAppVersion=1.1.1 GimboLocker.iss  (erwartet die veröffentlichte EXE in publish\GIMBO-LOCKER.exe)
+; Bau: ISCC /DAppVersion=X.Y.Z GimboLocker.iss  (erwartet die veröffentlichte EXE in publish\GIMBO-LOCKER.exe)
 
 #define AppName "Gimbo Locker"
 #define AppPublisher "Hiarni"
@@ -19,6 +19,8 @@ AppCopyright=© 2026 Hiarni · MIT-Lizenz
 VersionInfoVersion={#AppVersion}
 DefaultDirName={autopf}\{#AppName}
 DisableProgramGroupPage=yes
+; always under Program Files: only there is the admin autostart safe (folder not writable without admin rights)
+DisableDirPage=yes
 OutputDir=.
 OutputBaseFilename=Gimbo-Locker-Setup-v{#AppVersion}
 SetupIconFile=assets\gimbo-locker.ico

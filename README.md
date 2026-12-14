@@ -34,7 +34,8 @@ Weitere Schalter:
 - **Beim Programmstart automatisch sperren**: Jeder Start von Gimbo Locker sperrt alle eingetragenen Laufwerke ohne Nachfrage.
 - **Nach Abschluss automatisch schließen**: Ist alles gesperrt, schließt sich das Fenster nach der gewählten Zeit (3 Sekunden bis 5 Minuten).
 - **Mit Windows starten (mit Adminrechten)**: legt eine Aufgabe in der Aufgabenplanung an, die Gimbo Locker bei deiner Anmeldung
-  mit Adminrechten startet, ohne Rückfrage der Benutzerkontensteuerung. Ausschalten entfernt die Aufgabe wieder.
+  mit Adminrechten startet, ohne Rückfrage der Benutzerkontensteuerung. Ausschalten entfernt die Aufgabe wieder. Nur mit der
+  installierten Version (Setup).
 - **Minimiert starten**: Das Fenster startet minimiert, mit „In den Infobereich“ gleich unsichtbar im Infobereich.
 - **Beim Schließen in den Infobereich**: × und das automatische Schließen blenden das Fenster nur aus. Das Symbol im Infobereich
   öffnet es per Klick wieder; sein Menü hat *Alle sperren*, *Alle entsperren* und *Beenden*.
@@ -52,8 +53,10 @@ sperren, die Sperre schlägt dann fehl und das Protokoll zeigt den Grund.
 Das Laufwerk wird auch dann gesperrt, wenn noch Programme darauf zugreifen. Offene Dateien vorher speichern, sonst gehen
 ungespeicherte Änderungen verloren.
 
-**Ich habe die EXE verschoben, der Autostart geht nicht mehr.**
-Die Aufgabe merkt sich den Pfad der EXE. „Mit Windows starten“ einmal aus- und wieder einschalten.
+**Warum geht „Mit Windows starten“ nicht mit der portablen Version?**
+Die Aufgabe startet die EXE bei jeder Anmeldung mit Adminrechten. Liegt sie in einem Ordner wie „Downloads“, dürfte jedes
+Programm sie dort austauschen und so unbemerkt Adminrechte bekommen. Darum gibt es den Autostart nur mit dem Setup, das
+Gimbo Locker fest unter „Programme“ installiert.
 
 **Wo liegen die Einstellungen?**
 In `%APPDATA%\GimboLocker`: `volumes.json` (eingetragene Laufwerke) und `settings.json` (Schalter); die Deinstallation lässt sie stehen, entfernt aber die Autostart-Aufgabe. „Entfernen“ nimmt ein Laufwerk

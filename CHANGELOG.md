@@ -12,6 +12,29 @@
 
 </div>
 
+## 1.1.3
+
+- Sicherer mit Adminrechten: Gimbo Locker startet seine Hilfsprogramme nur noch aus dem Windows-Ordner, und den Autostart mit Adminrechten gibt es nur noch mit der installierten Version
+- Entsperren klappt jetzt auch mit Umlauten und Sonderzeichen wie ä, ß oder ’ im Kennwort
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-de-8.svg" alt="8 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Sicherheit-EF4444?style=flat-square" alt="Sicherheit"></picture> | Eine gleichnamige fremde EXE neben Gimbo Locker (z. B. in „Downloads“) wird nicht mehr statt manage-bde, PowerShell oder schtasks mit Adminrechten gestartet |
+| <picture><img src="https://img.shields.io/badge/Sicherheit-EF4444?style=flat-square" alt="Sicherheit"></picture> | „Mit Windows starten“ verweigert die portable EXE: aus einem frei beschreibbaren Ordner könnte sie jemand austauschen und bei jeder Anmeldung als Admin starten |
+| <picture><img src="https://img.shields.io/badge/Entsperren-F59E0B?style=flat-square" alt="Entsperren"></picture> | Kennwörter mit Umlauten oder ’ kamen verfälscht an und galten immer als falsch |
+| <picture><img src="https://img.shields.io/badge/Setup-10B981?style=flat-square" alt="Setup"></picture> | Autostart klappt auch, wenn der Pfad zur EXE Umlaute enthält (z. B. C:\Users\Jürgen) |
+| <picture><img src="https://img.shields.io/badge/Status-3B82F6?style=flat-square" alt="Status"></picture> | Gesperrt oder entsperrt wird jetzt auf Windows in jeder Sprache erkannt, nicht nur auf Deutsch und Englisch |
+| <picture><img src="https://img.shields.io/badge/Fenster-8B5CF6?style=flat-square" alt="Fenster"></picture> | Nach „Minimiert starten“ hat das Fenster beim Öffnen die richtige Höhe, keine abgeschnittene Laufwerkskarte mehr |
+| <picture><img src="https://img.shields.io/badge/Entsperren-F59E0B?style=flat-square" alt="Entsperren"></picture> | Sperren und Entsperren laufen nicht mehr gleichzeitig (z. B. Startsperre und „Alle entsperren“ im Infobereich) |
+| <picture><img src="https://img.shields.io/badge/Setup-10B981?style=flat-square" alt="Setup"></picture> | Das Setup installiert immer unter „Programme“ |
+
+</details>
+
 ## 1.1.2
 
 - Die portable Version kommt jetzt als ZIP wie bei Gimbo Wall: `Gimbo-Locker-v…-Portable-win-x64.zip` mit `GIMBO-LOCKER.exe` und der Lizenz

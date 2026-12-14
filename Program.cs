@@ -64,6 +64,8 @@ sealed class MainForm : Form
     const int BaseWindowHeight = 634; // window height without drives; grows per drive up to three
     const int PerVolumeGrowth = 78;
     bool adjustingWindowSize;
+    FormWindowState lastState;   // to fit the height once when the window comes back from minimized
+    static readonly string Sys = Environment.SystemDirectory;   // full paths: a same-named EXE next to the app must never run as admin
 
     public MainForm()
     {
@@ -91,7 +93,12 @@ sealed class MainForm : Form
                 Rectangle.Inflate(e.Bounds, -9, 0), brush.Color, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
 
         };
-        Resize += (_, _) => ApplyRoundedWindow();
+        Resize += (_, _) =>
+        {
+            ApplyRoundedWindow();
+            if (WindowState == FormWindowState.Normal && lastState == FormWindowState.Minimized) AdjustWindowForVolumeCount();
+            lastState = WindowState;
+        };
         ApplyRoundedWindow();
         LoadConfig();
         LoadSettings();
@@ -105,7 +112,7 @@ sealed class MainForm : Form
         tray.ContextMenuStrip = TrayMenu();
         tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowFromTray(); };
         tray.Visible = true;
-        if (startMinimized) WindowState = FormWindowState.Minimized;
+        if (startMinimized) WindowState = lastState = FormWindowState.Minimized;
         Shown += (_, _) => { if (startMinimized && closeToTray) Hide(); };
         RefreshDrives();
         Shown += async (_, _) => await StartupSequence();
@@ -169,7 +176,6 @@ sealed class MainForm : Form
         unlockAll.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         unlockAll.Click += async (_, _) => await UnlockAll();
         autoLockCheck.Location = new Point(0, 73);
-        autoLockCheck.Checked = autoLockOnStart;
         autoLockCheck.CheckedChanged += (_, _) =>
         {
             if (autoLockCheck.Checked && !autoLockOnStart)
@@ -180,7 +186,6 @@ sealed class MainForm : Form
             autoLockOnStart = autoLockCheck.Checked; SaveSettings();
         };
         autoCloseCheck.Location = new Point(0, 101);
-        autoCloseCheck.Checked = autoClose;
         autoCloseCheck.CheckedChanged += (_, _) => { autoClose = autoCloseCheck.Checked; SaveSettings(); };
         var delayCaption = new Label { Text = "SCHLIESSEN NACH", ForeColor = muted, AutoSize = true, Font = new Font("Segoe UI", 7, FontStyle.Bold), Location = new Point(390, 73) };
         // Plain, flat seconds selector: no rounded backdrop or extra host panel.
@@ -190,8 +195,6 @@ sealed class MainForm : Form
         closeDelay.BackColor = bg;
         closeDelay.ItemHeight = 28;
         foreach (var seconds in new[] { 3, 5, 10, 15, 30, 60, 120, 300 }) closeDelay.Items.Add(seconds);
-        if (!closeDelay.Items.Contains(autoCloseSeconds)) closeDelay.Items.Add(autoCloseSeconds);
-        closeDelay.SelectedItem = autoCloseSeconds;
         closeDelay.DrawItem += (_, e) =>
         {
             if (e.Index < 0) return;
@@ -259,8 +262,14 @@ sealed class MainForm : Form
     async Task StartupSequence()
     {
         // the task scheduler is the truth for autostart (it can be changed outside the program)
+#if DEBUG
+        // self-check: values reach PowerShell unchanged (umlauts and ’ were garbled by the old stdin handover)
+        const string probe = "Käse’1";
+        Debug.Assert((await RunPowerShell("'RESULT:' + (($env:GL_PW.ToCharArray() | % { [int]$_ }) -join ',')", ("GL_PW", probe))).Output
+            .Contains("RESULT:" + string.Join(",", probe.Select(c => (int)c))), "PowerShell-Übergabe verfälscht Zeichen");
+#endif
         syncingAutostart = true;
-        autostartCheck.Checked = (await RunProcess("schtasks.exe", $"/Query /TN \"{TaskName}\"")).ExitCode == 0;
+        autostartCheck.Checked = (await RunProcess(Path.Combine(Sys, "schtasks.exe"), $"/Query /TN \"{TaskName}\"")).ExitCode == 0;
         syncingAutostart = false;
         await RefreshStatusesAsync();
         if (autoLockOnStart && managed.Count > 0)
@@ -396,23 +405,22 @@ sealed class MainForm : Form
         busy = true;
         try
         {
+            var found = await ReadLockStates();
             states.Clear();
-            foreach (var d in managed)
-            {
-                var result = await RunManageBde("-status " + d);
-                states[d] = ParseLockState(result.Output);
-                if (result.ExitCode != 0 && states[d] == "Unbekannt") states[d] = "Fehler";
-            }
+            foreach (var d in managed) states[d] = found.GetValueOrDefault(d, "Unbekannt");
             RenderVolumes();
         }
         finally { busy = false; }
     }
 
-    string ParseLockState(string output)
+    // language-independent: GetLockStatus gives 0 = unlocked, 1 = locked (the text of manage-bde -status is translated)
+    async Task<Dictionary<string, string>> ReadLockStates()
     {
-        if (Regex.IsMatch(output, @"(Lock Status:\s*Locked|Sperrungsstatus:\s*Gesperrt)", RegexOptions.IgnoreCase)) return "Gesperrt";
-        if (Regex.IsMatch(output, @"(Lock Status:\s*Unlocked|Sperrungsstatus:\s*Entsperrt)", RegexOptions.IgnoreCase)) return "Entsperrt";
-        return "Unbekannt";
+        var result = await RunPowerShell("Get-CimInstance -Namespace root/CIMV2/Security/MicrosoftVolumeEncryption -ClassName Win32_EncryptableVolume | " +
+            "Where-Object DriveLetter | ForEach-Object { 'STATE:' + $_.DriveLetter + '=' + (Invoke-CimMethod -InputObject $_ -MethodName GetLockStatus).LockStatus }");
+        var found = Regex.Matches(result.Output, @"STATE:([A-Z]:)=(\d)").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value == "1" ? "Gesperrt" : "Entsperrt");
+        if (found.Count == 0 && managed.Count > 0) Log("FEHLER: BitLocker-Status nicht lesbar. " + TrimOutput(result.Output));
+        return found;
     }
 
     void RenderVolumes()
@@ -477,24 +485,24 @@ sealed class MainForm : Form
         {
             if (control is Panel card)
             {
-                card.Width = width;
-                foreach (Control child in card.Controls)
-                {
-                    if (child is Button button && (button.Text is "Sperren" or "Entsperren" or "Entfernen"))
-                    {
-                        button.Left = button.Text == "Entfernen" ? card.Width - 108 : card.Width - 218;
-                    }
-                }
+                card.Width = width;   // the buttons are anchored right and move along
             }
         }
+    }
+
+    // one lock/unlock round at a time (e.g. auto lock at start and "Alle entsperren" from the tray must not interleave)
+    async Task<bool> Exclusive(Func<Task> action)
+    {
+        if (busy) { Log("Es läuft noch eine Aktion, bitte kurz warten."); return false; }
+        busy = true;
+        try { await action(); return true; }
+        finally { busy = false; }
     }
 
     async Task LockOne(string drive)
     {
         if (MessageBox.Show($"Soll {drive} jetzt mit BitLocker gesperrt werden?\n\nAchtung: Offene Dateien und Zugriffe können durch ForceDismount unterbrochen werden.", "BitLocker-Laufwerk sperren", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
-        await LockDrive(drive);
-        await RefreshAfterLock();
-        if (states.GetValueOrDefault(drive) == "Gesperrt") await AutoCloseIfEnabled();
+        if (await Exclusive(() => LockDrives(new() { drive })) && states.GetValueOrDefault(drive) == "Gesperrt") await AutoCloseIfEnabled();
     }
 
     async Task LockAll(bool askConfirmation = true)
@@ -508,36 +516,32 @@ sealed class MainForm : Form
             return;
         }
         if (askConfirmation && MessageBox.Show($"Folgende Laufwerke werden gesperrt:\n\n{string.Join(", ", targets)}\n\nOffene Zugriffe können unterbrochen werden. Fortfahren?", "Alle Laufwerke sperren", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
-        foreach (var d in targets) await LockDrive(d);
-        await RefreshAfterLock();
-        if (targets.All(d => states.GetValueOrDefault(d) == "Gesperrt")) await AutoCloseIfEnabled();
+        if (await Exclusive(() => LockDrives(targets)) && targets.All(d => states.GetValueOrDefault(d) == "Gesperrt")) await AutoCloseIfEnabled();
     }
 
-    async Task LockDrive(string drive)
+    async Task LockDrives(List<string> drives)
     {
         SetStatus("SPERRE LÄUFT…", cyan);
-        Log($"Sperre {drive} …");
-        var result = await RunManageBde("-lock " + drive + " -ForceDismount");
-        var verify = await RunManageBde("-status " + drive);
-        string state = ParseLockState(verify.Output);
-        states[drive] = state;
-        if (state == "Gesperrt") Log($"ERFOLG: {drive} wurde gesperrt und der Status bestätigt.");
-        else Log($"FEHLER: Sperrung von {drive} nicht bestätigt. {TrimOutput(result.Output)}");
-    }
-
-    async Task UnlockOne(string drive)
-    {
-        await UnlockDrive(drive);
+        var outputs = new Dictionary<string, string>();
+        foreach (var d in drives) { Log($"Sperre {d} …"); outputs[d] = (await RunManageBde("-lock " + d + " -ForceDismount")).Output; }
+        var found = await ReadLockStates();   // one status check for all drives
+        foreach (var d in drives)
+        {
+            states[d] = found.GetValueOrDefault(d, "Unbekannt");
+            if (states[d] == "Gesperrt") Log($"ERFOLG: {d} wurde gesperrt und der Status bestätigt.");
+            else Log($"FEHLER: Sperrung von {d} nicht bestätigt. {TrimOutput(outputs[d])}");
+        }
         await RefreshAfterLock();
     }
+
+    Task UnlockOne(string drive) => Exclusive(async () => { await UnlockDrive(drive); await RefreshAfterLock(); });
 
     async Task UnlockAll()
     {
         var targets = managed.Where(d => states.GetValueOrDefault(d) == "Gesperrt").ToList();
         if (targets.Count == 0) { MessageBox.Show("Kein verwaltetes Laufwerk ist gesperrt.", "GIMBO LOCKER"); return; }
         // one password prompt per drive, in order; "Abbrechen" ends the round
-        foreach (var d in targets) if (!await UnlockDrive(d)) break;
-        await RefreshAfterLock();
+        await Exclusive(async () => { foreach (var d in targets) if (!await UnlockDrive(d)) break; await RefreshAfterLock(); });
     }
 
     // false when the user cancelled the password prompt
@@ -550,15 +554,16 @@ sealed class MainForm : Form
             if (password == null) { Log($"Entsperren von {drive} abgebrochen."); return false; }
             SetStatus("ENTSPERREN LÄUFT…", cyan);
             Log($"Entsperre {drive} …");
-            // drive is validated by NormalizeDrive (letter + colon), the password is quoted for a PowerShell string
+            // drive is validated by NormalizeDrive (letter + colon); the password goes in as an environment variable (no quoting, no codepage)
             var result = await RunPowerShell(
                 $"$v = Get-CimInstance -Namespace root/CIMV2/Security/MicrosoftVolumeEncryption -ClassName Win32_EncryptableVolume -Filter \"DriveLetter='{drive}'\"\n" +
-                $"if ($v) {{ 'RESULT:' + (Invoke-CimMethod -InputObject $v -MethodName UnlockWithPassphrase -Arguments @{{ PassPhrase = '{password.Replace("'", "''")}' }}).ReturnValue }} else {{ 'RESULT:kein-BitLocker-Volume' }}");
+                "if ($v) { 'RESULT:' + (Invoke-CimMethod -InputObject $v -MethodName UnlockWithPassphrase -Arguments @{ PassPhrase = $env:GL_PW }).ReturnValue } else { 'RESULT:kein-BitLocker-Volume' }",
+                ("GL_PW", password));
             var m = Regex.Match(result.Output, @"RESULT:(\S+)");
             string code = m.Success ? m.Groups[1].Value : "unbekannt";
             if (code == "0")
             {
-                states[drive] = ParseLockState((await RunManageBde("-status " + drive)).Output);
+                states[drive] = "Entsperrt";   // ReturnValue 0 means the volume is unlocked
                 Log($"ERFOLG: {drive} wurde entsperrt.");
                 return true;
             }
@@ -595,15 +600,23 @@ sealed class MainForm : Form
     {
         // a logon task with highest privileges starts the admin program without a UAC prompt;
         // shortcut: the task stores the EXE path, after moving the EXE switch autostart off and on again
-        string exe = (Environment.ProcessPath ?? Application.ExecutablePath).Replace("'", "''");
+        string exe = Environment.ProcessPath ?? Application.ExecutablePath;
+        // a folder like Downloads is writable without admin rights: whoever swaps the EXE there would start as admin at every sign-in
+        if (on && !exe.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + "\\", StringComparison.OrdinalIgnoreCase))
+        {
+            MessageBox.Show("Autostart mit Adminrechten geht nur mit der installierten Version (Setup).\n\nDie portable EXE liegt in einem Ordner, in den auch Programme ohne Adminrechte schreiben dürfen.", "Mit Windows starten", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            syncingAutostart = true; autostartCheck.Checked = false; syncingAutostart = false;
+            return;
+        }
         var result = await RunPowerShell(on
             ? $"$u = \"$env:USERDOMAIN\\$env:USERNAME\"\n" +
-              $"$a = New-ScheduledTaskAction -Execute '{exe}'\n" +
+              "$a = New-ScheduledTaskAction -Execute $env:GL_EXE\n" +
               "$t = New-ScheduledTaskTrigger -AtLogOn -User $u\n" +
               "$p = New-ScheduledTaskPrincipal -UserId $u -LogonType Interactive -RunLevel Highest\n" +
               "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit 0\n" +
               $"Register-ScheduledTask -TaskName '{TaskName}' -Action $a -Trigger $t -Principal $p -Settings $s -Force | Out-Null; 'RESULT:ok'"
-            : $"Unregister-ScheduledTask -TaskName '{TaskName}' -Confirm:$false -ErrorAction SilentlyContinue; 'RESULT:ok'");
+            : $"Unregister-ScheduledTask -TaskName '{TaskName}' -Confirm:$false -ErrorAction SilentlyContinue; 'RESULT:ok'",
+            ("GL_EXE", exe));
         if (result.Output.Contains("RESULT:ok")) { Log(on ? "Autostart eingerichtet (Aufgabenplanung, mit Adminrechten)." : "Autostart entfernt."); return; }
         Log("FEHLER: Autostart konnte nicht geändert werden. " + TrimOutput(result.Output));
         syncingAutostart = true; autostartCheck.Checked = !on; syncingAutostart = false;
@@ -647,19 +660,20 @@ sealed class MainForm : Form
         await Task.Delay(250);
     }
 
-    Task<(int ExitCode, string Output)> RunManageBde(string args) => RunProcess("manage-bde.exe", args);
+    Task<(int ExitCode, string Output)> RunManageBde(string args) => RunProcess(Path.Combine(Sys, "manage-bde.exe"), args);
 
-    // the script goes in through stdin, so passwords never show up in a command line
-    Task<(int ExitCode, string Output)> RunPowerShell(string script) =>
-        RunProcess("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command -", script + "\nexit\n");
+    // the script goes in through stdin and values as environment variables, so passwords never show up in a command line
+    Task<(int ExitCode, string Output)> RunPowerShell(string script, params (string Name, string Value)[] env) =>
+        RunProcess(Path.Combine(Sys, @"WindowsPowerShell\v1.0\powershell.exe"), "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command -", script + "\nexit\n", env);
 
-    async Task<(int ExitCode, string Output)> RunProcess(string file, string args, string? input = null)
+    async Task<(int ExitCode, string Output)> RunProcess(string file, string args, string? input = null, params (string Name, string Value)[] env)
     {
         return await Task.Run(() =>
         {
             try
             {
                 var psi = new ProcessStartInfo(file, args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = input != null, CreateNoWindow = true };
+                foreach (var (name, value) in env) psi.Environment[name] = value;
                 using var p = Process.Start(psi)!;
                 if (input != null) { p.StandardInput.Write(input); p.StandardInput.Close(); }
                 string stdout = p.StandardOutput.ReadToEnd();
