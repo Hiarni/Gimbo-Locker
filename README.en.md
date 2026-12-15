@@ -43,7 +43,7 @@ More options:
 ## FAQ
 
 **Why does Gimbo Locker need administrator rights?**
-`manage-bde` can only lock drives and read their status with admin rights.
+Windows only lets programs lock BitLocker drives and read their status with admin rights.
 
 **Which drives can be locked?**
 BitLocker-encrypted data and removable drives. The Windows drive (usually C:) cannot be locked while Windows is running; the lock

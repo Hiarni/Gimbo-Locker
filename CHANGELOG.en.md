@@ -12,6 +12,23 @@
 
 </div>
 
+## 1.1.5
+
+- "Start with Windows" now works per Windows account: two accounts on one PC no longer overwrite each other's autostart. An existing autostart is taken over on first start
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Drives-0EA5E9?style=flat-square" alt="Drives"></picture> | If the drive list can't be saved (e.g. the file is read-only), the log reports it instead of a crash window |
+| <picture><img src="https://img.shields.io/badge/Drives-0EA5E9?style=flat-square" alt="Drives"></picture> | Adding or removing a drive while an action runs asks you to wait instead of leaving a card stuck at "Checking…" |
+| <picture><img src="https://img.shields.io/badge/Minor-64748B?style=flat-square" alt="Minor"></picture> | Locking and unlocking finish a quarter of a second sooner |
+
+</details>
+
 ## 1.1.4
 
 - The program file is now called `GimboLocker.exe` instead of `GIMBO-LOCKER.exe` (like `GimboWall.exe`). The setup removes the old file, and an existing autostart is pointed to the new one on first start

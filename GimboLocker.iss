@@ -67,5 +67,5 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent shellexec runascurrentuser
 
 [UninstallRun]
-; the autostart task ("Mit Windows starten" in the app) would otherwise point to a deleted file
-Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Gimbo Locker"" /F"; Flags: runhidden; RunOnceId: "RemoveAutostartTask"
+; the autostart tasks ("Mit Windows starten", one per Windows account) would otherwise point to a deleted file
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ""Get-ScheduledTask -TaskName 'Gimbo Locker*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false"""; Flags: runhidden; RunOnceId: "RemoveAutostartTask"

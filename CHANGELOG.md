@@ -12,6 +12,23 @@
 
 </div>
 
+## 1.1.5
+
+- „Mit Windows starten“ gilt jetzt je Windows-Konto: Zwei Konten auf einem PC überschreiben sich den Autostart nicht mehr. Ein bestehender Autostart wird beim ersten Start übernommen
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Laufwerke-0EA5E9?style=flat-square" alt="Laufwerke"></picture> | Lässt sich die Laufwerksliste nicht speichern (z. B. Datei schreibgeschützt), meldet das Protokoll den Fehler statt eines Absturzfensters |
+| <picture><img src="https://img.shields.io/badge/Laufwerke-0EA5E9?style=flat-square" alt="Laufwerke"></picture> | Hinzufügen oder Entfernen während einer laufenden Aktion bittet kurz zu warten, statt eine Karte bei „Prüfe…“ hängen zu lassen |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Sperren und Entsperren sind eine Viertelsekunde schneller fertig |
+
+</details>
+
 ## 1.1.4
 
 - Die Programmdatei heißt jetzt `GimboLocker.exe` statt `GIMBO-LOCKER.exe` (wie `GimboWall.exe`). Das Setup entfernt die alte Datei, und ein eingerichteter Autostart zeigt beim ersten Start automatisch auf die neue

@@ -42,7 +42,8 @@ sealed class MainForm : Form
     bool startMinimized = false;
     bool exiting;           // true only for "Beenden" in the tray menu: then closing really ends the program
     bool syncingAutostart;  // suppresses the checkbox handler while the state is read from the task scheduler
-    const string TaskName = "Gimbo Locker";
+    static readonly string TaskName = $"Gimbo Locker ({Environment.UserName})";   // one task per Windows account
+    const string OldTaskName = "Gimbo Locker";   // up to 1.1.4 one name for all accounts: the last one to switch autostart on won
     static CheckBox Option(string text) => new() { Text = text, AutoSize = true, ForeColor = Color.FromArgb(190, 205, 220), BackColor = Color.Transparent, Font = new Font("Segoe UI", 8) };
     readonly CheckBox autoLockCheck = Option("Beim Programmstart automatisch sperren");
     readonly CheckBox autoCloseCheck = Option("Nach Abschluss automatisch schließen");
@@ -50,7 +51,7 @@ sealed class MainForm : Form
     readonly CheckBox minimizedCheck = Option("Minimiert starten");
     readonly CheckBox trayCheck = Option("Beim Schließen in den Infobereich");
     readonly NotifyIcon tray = new() { Text = "Gimbo Locker" };
-    readonly ComboBox closeDelay = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 92, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(23, 39, 60), ForeColor = Color.White, Font = new Font("Segoe UI", 9), DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 24 };
+    readonly ComboBox closeDelay = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, ForeColor = Color.White, Font = new Font("Segoe UI", 9), DrawMode = DrawMode.OwnerDrawFixed };
 
     readonly FlowLayoutPanel volumeList = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(0, 0, 8, 0) };
     readonly ComboBox drivePicker = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180, Font = new Font("Segoe UI", 10), FlatStyle = FlatStyle.Flat, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 24 };
@@ -95,7 +96,6 @@ sealed class MainForm : Form
         };
         Resize += (_, _) =>
         {
-            ApplyRoundedWindow();
             if (WindowState == FormWindowState.Normal && lastState == FormWindowState.Minimized) AdjustWindowForVolumeCount();
             lastState = WindowState;
         };
@@ -161,7 +161,6 @@ sealed class MainForm : Form
         var addLabel = new Label { Text = "LAUFWERK HINZUFÜGEN", ForeColor = muted, Font = new Font("Segoe UI", 8, FontStyle.Bold), AutoSize = true, Location = new Point(0, 4) };
         drivePicker.Location = new Point(0, 27); drivePicker.Height = 32;
         drivePicker.BackColor = panel2; drivePicker.ForeColor = Color.White;
-        drivePicker.FlatStyle = FlatStyle.Flat;
         var add = MakeButton("+  Hinzufügen", cyan, bg, 130);
         add.Location = new Point(205, 25);
         add.Click += (_, _) => AddDrive();
@@ -191,7 +190,6 @@ sealed class MainForm : Form
         // Plain, flat seconds selector: no rounded backdrop or extra host panel.
         closeDelay.Location = new Point(390, 91);
         closeDelay.Size = new Size(116, 34);
-        closeDelay.Height = 34;
         closeDelay.BackColor = bg;
         closeDelay.ItemHeight = 28;
         foreach (var seconds in new[] { 3, 5, 10, 15, 30, 60, 120, 300 }) closeDelay.Items.Add(seconds);
@@ -268,14 +266,19 @@ sealed class MainForm : Form
         Debug.Assert((await RunPowerShell("'RESULT:' + (($env:GL_PW.ToCharArray() | % { [int]$_ }) -join ',')", ("GL_PW", probe))).Output
             .Contains("RESULT:" + string.Join(",", probe.Select(c => (int)c))), "PowerShell-Übergabe verfälscht Zeichen");
 #endif
+        string schtasks = Path.Combine(Sys, "schtasks.exe");
         syncingAutostart = true;
-        var task = await RunProcess(Path.Combine(Sys, "schtasks.exe"), $"/Query /TN \"{TaskName}\" /XML");
+        var task = await RunProcess(schtasks, $"/Query /TN \"{TaskName}\" /XML");
+        bool oldName = task.ExitCode != 0 && (task = await RunProcess(schtasks, $"/Query /TN \"{OldTaskName}\" /XML")).ExitCode == 0;
         autostartCheck.Checked = task.ExitCode == 0;
         syncingAutostart = false;
-        // up to 1.1.3 the EXE was called GIMBO-LOCKER.exe: point a task from back then to this EXE
-        string exe = Environment.ProcessPath ?? Application.ExecutablePath;
-        if (autostartCheck.Checked && task.Output.Contains(Path.Combine(Path.GetDirectoryName(exe)!, "GIMBO-LOCKER.exe"), StringComparison.OrdinalIgnoreCase))
+        // move a task from an older version over: shared name (up to 1.1.4) or old EXE name GIMBO-LOCKER.exe (up to 1.1.3)
+        if (autostartCheck.Checked && IsInstalled(Exe) &&
+            (oldName || task.Output.Contains(Path.Combine(Path.GetDirectoryName(Exe)!, "GIMBO-LOCKER.exe"), StringComparison.OrdinalIgnoreCase)))
+        {
             await SetAutostart(true);
+            if (oldName && autostartCheck.Checked) await RunProcess(schtasks, $"/Delete /TN \"{OldTaskName}\" /F");
+        }
         await RefreshStatusesAsync();
         if (autoLockOnStart && managed.Count > 0)
         {
@@ -300,8 +303,12 @@ sealed class MainForm : Form
 
     void SaveConfig()
     {
-        Directory.CreateDirectory(configDir);
-        File.WriteAllText(ConfigPath, JsonSerializer.Serialize(managed, new JsonSerializerOptions { WriteIndented = true }));
+        try
+        {
+            Directory.CreateDirectory(configDir);
+            File.WriteAllText(ConfigPath, JsonSerializer.Serialize(managed, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception ex) { Log("FEHLER: Laufwerksliste konnte nicht gespeichert werden: " + ex.Message); }
     }
 
     void LoadSettings()
@@ -348,7 +355,6 @@ sealed class MainForm : Form
         if (!autoClose) return;
         int seconds = autoCloseSeconds;
         Log($"Automatisches Schließen in {seconds} Sekunde(n) …");
-        SetStatus($"SCHLIESST IN {seconds}S", green);
         for (int remaining = seconds; remaining > 0; remaining--)
         {
             SetStatus($"SCHLIESST IN {remaining}S", green);
@@ -376,7 +382,6 @@ sealed class MainForm : Form
                 drivePicker.Items.Add($"{key}  —  {SafeDriveLabel(d)}");
         }
         if (drivePicker.Items.Count > 0) drivePicker.SelectedIndex = 0;
-        else drivePicker.Text = "Keine weiteren Laufwerke";
     }
 
     string SafeDriveLabel(DriveInfo d)
@@ -387,6 +392,7 @@ sealed class MainForm : Form
 
     void AddDrive()
     {
+        if (Busy()) return;   // a running action would skip the status read and leave the new card at "Prüfe…"
         if (drivePicker.SelectedItem == null) { MessageBox.Show("Es ist kein weiteres bereitgestelltes Laufwerk verfügbar.", "GIMBO LOCKER"); return; }
         string drive = NormalizeDrive(drivePicker.SelectedItem.ToString()!.Split(' ')[0]);
         if (drive == "" || managed.Contains(drive)) return;
@@ -397,6 +403,7 @@ sealed class MainForm : Form
 
     void RemoveDrive(string drive)
     {
+        if (Busy()) return;
         if (MessageBox.Show($"{drive} aus der Verwaltung entfernen?\nDas Laufwerk wird dabei NICHT entsperrt.", "Laufwerk entfernen", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         managed.Remove(drive); SaveConfig(); Log($"{drive} aus der Verwaltung entfernt.");
         RefreshDrives(); RefreshStatuses();
@@ -439,7 +446,7 @@ sealed class MainForm : Form
             var card = new Panel { Width = Math.Max(500, volumeList.ClientSize.Width - (managed.Count >= 4 ? 34 : 18)), Height = 72, BackColor = panel2, Margin = new Padding(0, 0, 0, 6), Padding = new Padding(12) };
             var drive = new Label { Text = d, Font = new Font("Segoe UI", 17, FontStyle.Bold), ForeColor = Color.White, AutoSize = true, Location = new Point(12, 5) };
             var desc = new Label { Text = "BITLOCKER-VOLUME", Font = new Font("Segoe UI", 8, FontStyle.Bold), ForeColor = muted, AutoSize = true, Location = new Point(14, 38) };
-            var stateLabel = new Label { Text = "●  " + state.ToUpperInvariant(), Font = new Font("Segoe UI", 9, FontStyle.Bold), ForeColor = state == "Gesperrt" ? green : state == "Entsperrt" ? Color.FromArgb(251, 191, 36) : Color.OrangeRed, AutoSize = true, Location = new Point(145, 23) };
+            var stateLabel = new Label { Text = "●  " + state.ToUpperInvariant(), Font = new Font("Segoe UI", 9, FontStyle.Bold), ForeColor = state == "Gesperrt" ? green : state == "Entsperrt" ? amber : Color.OrangeRed, AutoSize = true, Location = new Point(145, 23) };
             var remove = MakeButton("Entfernen", Color.FromArgb(63, 40, 48), Color.FromArgb(252, 165, 165), 94);
             remove.Location = new Point(card.Width - 108, 18); remove.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             remove.Click += (_, _) => RemoveDrive(d);
@@ -496,9 +503,15 @@ sealed class MainForm : Form
     }
 
     // one lock/unlock round at a time (e.g. auto lock at start and "Alle entsperren" from the tray must not interleave)
+    bool Busy()
+    {
+        if (busy) Log("Es läuft noch eine Aktion, bitte kurz warten.");
+        return busy;
+    }
+
     async Task<bool> Exclusive(Func<Task> action)
     {
-        if (busy) { Log("Es läuft noch eine Aktion, bitte kurz warten."); return false; }
+        if (Busy()) return false;
         busy = true;
         try { await action(); return true; }
         finally { busy = false; }
@@ -517,7 +530,7 @@ sealed class MainForm : Form
         if (targets.Count == 0)
         {
             if (askConfirmation) MessageBox.Show("Alle verwalteten Laufwerke sind bereits gesperrt.");
-            else if (autoClose) await AutoCloseIfEnabled();
+            else await AutoCloseIfEnabled();
             return;
         }
         if (askConfirmation && MessageBox.Show($"Folgende Laufwerke werden gesperrt:\n\n{string.Join(", ", targets)}\n\nOffene Zugriffe können unterbrochen werden. Fortfahren?", "Alle Laufwerke sperren", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
@@ -536,17 +549,17 @@ sealed class MainForm : Form
             if (states[d] == "Gesperrt") Log($"ERFOLG: {d} wurde gesperrt und der Status bestätigt.");
             else Log($"FEHLER: Sperrung von {d} nicht bestätigt. {TrimOutput(outputs[d])}");
         }
-        await RefreshAfterLock();
+        RefreshAfterLock();
     }
 
-    Task UnlockOne(string drive) => Exclusive(async () => { await UnlockDrive(drive); await RefreshAfterLock(); });
+    Task UnlockOne(string drive) => Exclusive(async () => { await UnlockDrive(drive); RefreshAfterLock(); });
 
     async Task UnlockAll()
     {
         var targets = managed.Where(d => states.GetValueOrDefault(d) == "Gesperrt").ToList();
         if (targets.Count == 0) { MessageBox.Show("Kein verwaltetes Laufwerk ist gesperrt.", "GIMBO LOCKER"); return; }
         // one password prompt per drive, in order; "Abbrechen" ends the round
-        await Exclusive(async () => { foreach (var d in targets) if (!await UnlockDrive(d)) break; await RefreshAfterLock(); });
+        await Exclusive(async () => { foreach (var d in targets) if (!await UnlockDrive(d)) break; RefreshAfterLock(); });
     }
 
     // false when the user cancelled the password prompt
@@ -605,9 +618,7 @@ sealed class MainForm : Form
     {
         // a logon task with highest privileges starts the admin program without a UAC prompt;
         // shortcut: the task stores the EXE path, after moving the EXE switch autostart off and on again
-        string exe = Environment.ProcessPath ?? Application.ExecutablePath;
-        // a folder like Downloads is writable without admin rights: whoever swaps the EXE there would start as admin at every sign-in
-        if (on && !exe.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + "\\", StringComparison.OrdinalIgnoreCase))
+        if (on && !IsInstalled(Exe))
         {
             MessageBox.Show("Autostart mit Adminrechten geht nur mit der installierten Version (Setup).\n\nDie portable EXE liegt in einem Ordner, in den auch Programme ohne Adminrechte schreiben dürfen.", "Mit Windows starten", MessageBoxButtons.OK, MessageBoxIcon.Information);
             syncingAutostart = true; autostartCheck.Checked = false; syncingAutostart = false;
@@ -619,13 +630,17 @@ sealed class MainForm : Form
               "$t = New-ScheduledTaskTrigger -AtLogOn -User $u\n" +
               "$p = New-ScheduledTaskPrincipal -UserId $u -LogonType Interactive -RunLevel Highest\n" +
               "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit 0\n" +
-              $"Register-ScheduledTask -TaskName '{TaskName}' -Action $a -Trigger $t -Principal $p -Settings $s -Force | Out-Null; 'RESULT:ok'"
-            : $"Unregister-ScheduledTask -TaskName '{TaskName}' -Confirm:$false -ErrorAction SilentlyContinue; 'RESULT:ok'",
-            ("GL_EXE", exe));
+              "Register-ScheduledTask -TaskName $env:GL_TASK -Action $a -Trigger $t -Principal $p -Settings $s -Force | Out-Null; 'RESULT:ok'"
+            : $"Get-ScheduledTask -TaskName $env:GL_TASK, '{OldTaskName}' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false; 'RESULT:ok'",
+            ("GL_EXE", Exe), ("GL_TASK", TaskName));
         if (result.Output.Contains("RESULT:ok")) { Log(on ? "Autostart eingerichtet (Aufgabenplanung, mit Adminrechten)." : "Autostart entfernt."); return; }
         Log("FEHLER: Autostart konnte nicht geändert werden. " + TrimOutput(result.Output));
         syncingAutostart = true; autostartCheck.Checked = !on; syncingAutostart = false;
     }
+
+    static string Exe => Environment.ProcessPath ?? Application.ExecutablePath;
+    // a folder like Downloads is writable without admin rights: whoever swaps the EXE there would start as admin at every sign-in
+    static bool IsInstalled(string exe) => exe.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + "\\", StringComparison.OrdinalIgnoreCase);
 
     ContextMenuStrip TrayMenu()
     {
@@ -657,12 +672,11 @@ sealed class MainForm : Form
         base.OnFormClosed(e);
     }
 
-    async Task RefreshAfterLock()
+    void RefreshAfterLock()
     {
         RenderVolumes();
         SetStatus("STATUS AKTUALISIERT", green);
         RefreshDrives();
-        await Task.Delay(250);
     }
 
     Task<(int ExitCode, string Output)> RunManageBde(string args) => RunProcess(Path.Combine(Sys, "manage-bde.exe"), args);
@@ -702,8 +716,7 @@ sealed class MainForm : Form
 
     void ApplyRoundedWindow()
     {
-        if (Width < 2 || Height < 2) return;
-        // Use Windows' native anti-aliased rounded window corners where supported.
+        // Windows 11 rounded window corners; Windows keeps them for the life of the window handle, so once is enough
         try { int preference = 2; DwmSetWindowAttribute(Handle, 33, ref preference, sizeof(int)); } catch { }
     }
 

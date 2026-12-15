@@ -43,7 +43,7 @@ Weitere Schalter:
 ## Häufige Fragen
 
 **Warum braucht Gimbo Locker Administratorrechte?**
-`manage-bde` darf Laufwerke nur mit Adminrechten sperren und ihren Status lesen.
+Windows lässt BitLocker-Laufwerke nur mit Adminrechten sperren und ihren Status lesen.
 
 **Welche Laufwerke lassen sich sperren?**
 Mit BitLocker verschlüsselte Daten- und Wechsellaufwerke. Das Windows-Laufwerk (meist C:) lässt sich im laufenden Betrieb nicht
