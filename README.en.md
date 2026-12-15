@@ -12,7 +12,7 @@ Add drives once · lock and unlock one or all · status at a glance · autostart
 
 [Download](../../releases/latest) · [Build](#build) · [How it works](#how-it-works) · [FAQ](#faq) · [Changes](CHANGELOG.en.md)
 
-<sub>Windows 10/11 (64-bit) · setup or portable ZIP · uses the Windows tool <code>manage-bde</code> · needs administrator rights · interface in German</sub>
+<sub>Windows 10/11 (64-bit) · setup or portable ZIP · uses <code>manage-bde</code> and the Windows BitLocker interface · needs administrator rights · interface in German</sub>
 
 </div>
 
@@ -24,6 +24,7 @@ Add drives once · lock and unlock one or all · status at a glance · autostart
    uninstall under "Apps"), or unpack the **portable** `Gimbo-Locker-v…-Portable-win-x64.zip` and start `GimboLocker.exe` without installing.
    Gimbo Locker asks for administrator rights; without them no drive can be locked.
 2. Under **Laufwerk hinzufügen** (add drive) pick an unlocked BitLocker drive and press **Hinzufügen**. The list is remembered.
+   **Aktualisieren** (refresh) reloads the drive choice and the status of all listed drives.
 3. **Sperren** (lock) on a drive or **Alle sperren** (lock all) for every listed drive. Gimbo Locker asks first, locks with
    `manage-bde -lock … -ForceDismount` and then checks that the drive really is locked.
 4. **Entsperren** (unlock) on a locked drive asks for its BitLocker password. **Alle entsperren** (unlock all) asks for each
