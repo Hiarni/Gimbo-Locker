@@ -3,6 +3,7 @@ using System.Drawing.Drawing2D;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Runtime.InteropServices;
+using System.Security.Principal;
 
 namespace GimboLocker;
 
@@ -44,6 +45,7 @@ sealed class MainForm : Form
     bool syncingAutostart;  // suppresses the checkbox handler while the state is read from the task scheduler
     static readonly string TaskName = $"Gimbo Locker ({Environment.UserName})";   // one task per Windows account
     const string OldTaskName = "Gimbo Locker";   // up to 1.1.4 one name for all accounts: the last one to switch autostart on won
+    bool oldTaskMine;   // that shared task belongs to this account: only then take it over or delete it
     static CheckBox Option(string text) => new() { Text = text, AutoSize = true, ForeColor = Color.FromArgb(190, 205, 220), BackColor = Color.Transparent, Font = new Font("Segoe UI", 8) };
     readonly CheckBox autoLockCheck = Option("Beim Programmstart automatisch sperren");
     readonly CheckBox autoCloseCheck = Option("Nach Abschluss automatisch schließen");
@@ -269,15 +271,20 @@ sealed class MainForm : Form
         string schtasks = Path.Combine(Sys, "schtasks.exe");
         syncingAutostart = true;
         var task = await RunProcess(schtasks, $"/Query /TN \"{TaskName}\" /XML");
-        bool oldName = task.ExitCode != 0 && (task = await RunProcess(schtasks, $"/Query /TN \"{OldTaskName}\" /XML")).ExitCode == 0;
+        if (task.ExitCode != 0)
+        {
+            var old = await RunProcess(schtasks, $"/Query /TN \"{OldTaskName}\" /XML");
+            oldTaskMine = old.ExitCode == 0 && IsMine(old.Output);
+            if (oldTaskMine) task = old;
+        }
         autostartCheck.Checked = task.ExitCode == 0;
         syncingAutostart = false;
         // move a task from an older version over: shared name (up to 1.1.4) or old EXE name GIMBO-LOCKER.exe (up to 1.1.3)
         if (autostartCheck.Checked && IsInstalled(Exe) &&
-            (oldName || task.Output.Contains(Path.Combine(Path.GetDirectoryName(Exe)!, "GIMBO-LOCKER.exe"), StringComparison.OrdinalIgnoreCase)))
+            (oldTaskMine || task.Output.Contains(Path.Combine(Path.GetDirectoryName(Exe)!, "GIMBO-LOCKER.exe"), StringComparison.OrdinalIgnoreCase)))
         {
             await SetAutostart(true);
-            if (oldName && autostartCheck.Checked) await RunProcess(schtasks, $"/Delete /TN \"{OldTaskName}\" /F");
+            if (oldTaskMine && autostartCheck.Checked) { await RunProcess(schtasks, $"/Delete /TN \"{OldTaskName}\" /F"); oldTaskMine = false; }
         }
         await RefreshStatusesAsync();
         if (autoLockOnStart && managed.Count > 0)
@@ -631,12 +638,17 @@ sealed class MainForm : Form
               "$p = New-ScheduledTaskPrincipal -UserId $u -LogonType Interactive -RunLevel Highest\n" +
               "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit 0\n" +
               "Register-ScheduledTask -TaskName $env:GL_TASK -Action $a -Trigger $t -Principal $p -Settings $s -Force | Out-Null; 'RESULT:ok'"
-            : $"Get-ScheduledTask -TaskName $env:GL_TASK, '{OldTaskName}' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false; 'RESULT:ok'",
+            : $"Get-ScheduledTask -TaskName $env:GL_TASK{(oldTaskMine ? $", '{OldTaskName}'" : "")} -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false; 'RESULT:ok'",
             ("GL_EXE", Exe), ("GL_TASK", TaskName));
         if (result.Output.Contains("RESULT:ok")) { Log(on ? "Autostart eingerichtet (Aufgabenplanung, mit Adminrechten)." : "Autostart entfernt."); return; }
         Log("FEHLER: Autostart konnte nicht geändert werden. " + TrimOutput(result.Output));
         syncingAutostart = true; autostartCheck.Checked = !on; syncingAutostart = false;
     }
+
+    // the task XML names its account in <UserId> as "DOMAIN\name" or as the account's SID, depending on how it was created
+    static bool IsMine(string taskXml) =>
+        taskXml.Contains($"<UserId>{Environment.UserDomainName}\\{Environment.UserName}</UserId>", StringComparison.OrdinalIgnoreCase) ||
+        taskXml.Contains($"<UserId>{WindowsIdentity.GetCurrent().User?.Value}</UserId>", StringComparison.OrdinalIgnoreCase);
 
     static string Exe => Environment.ProcessPath ?? Application.ExecutablePath;
     // a folder like Downloads is writable without admin rights: whoever swaps the EXE there would start as admin at every sign-in

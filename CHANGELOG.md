@@ -14,7 +14,7 @@
 
 ## 1.1.5
 
-- „Mit Windows starten“ gilt jetzt je Windows-Konto: Zwei Konten auf einem PC überschreiben sich den Autostart nicht mehr. Ein bestehender Autostart wird beim ersten Start übernommen
+- „Mit Windows starten“ gilt jetzt je Windows-Konto: Zwei Konten auf einem PC überschreiben sich den Autostart nicht mehr. Den bisherigen Autostart übernimmt beim ersten Start das Konto, dem er gehört
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
