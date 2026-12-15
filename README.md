@@ -35,7 +35,8 @@ Weitere Schalter:
 - **Nach Abschluss automatisch schließen**: Ist alles gesperrt, schließt sich das Fenster nach der gewählten Zeit (3 Sekunden bis 5 Minuten).
 - **Mit Windows starten (mit Adminrechten)**: legt eine Aufgabe in der Aufgabenplanung an, die Gimbo Locker bei deiner Anmeldung
   mit Adminrechten startet, ohne Rückfrage der Benutzerkontensteuerung. Ausschalten entfernt die Aufgabe wieder. Nur mit der
-  installierten Version (Setup).
+  installierten Version (Setup). Gilt für das Konto, mit dem die Adminrechte bestätigt werden; an einem Standardkonto also für das
+  Admin-Konto, dessen Kennwort du in der Abfrage eingibst.
 - **Minimiert starten**: Das Fenster startet minimiert, mit „In den Infobereich“ gleich unsichtbar im Infobereich.
 - **Beim Schließen in den Infobereich**: × und das automatische Schließen blenden das Fenster nur aus. Das Symbol im Infobereich
   öffnet es per Klick wieder; sein Menü hat *Alle sperren*, *Alle entsperren* und *Beenden*.

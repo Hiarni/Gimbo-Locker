@@ -279,12 +279,11 @@ sealed class MainForm : Form
         }
         autostartCheck.Checked = task.ExitCode == 0;
         syncingAutostart = false;
-        // move a task from an older version over: shared name (up to 1.1.4) or old EXE name GIMBO-LOCKER.exe (up to 1.1.3)
-        if (autostartCheck.Checked && IsInstalled(Exe) &&
-            (oldTaskMine || task.Output.Contains(Path.Combine(Path.GetDirectoryName(Exe)!, "GIMBO-LOCKER.exe"), StringComparison.OrdinalIgnoreCase)))
+        // take over this account's shared task from up to 1.1.4 (it may still point to GIMBO-LOCKER.exe of up to 1.1.3)
+        if (oldTaskMine && IsInstalled(Exe))
         {
             await SetAutostart(true);
-            if (oldTaskMine && autostartCheck.Checked) { await RunProcess(schtasks, $"/Delete /TN \"{OldTaskName}\" /F"); oldTaskMine = false; }
+            if (autostartCheck.Checked) { await RunProcess(schtasks, $"/Delete /TN \"{OldTaskName}\" /F"); oldTaskMine = false; }
         }
         await RefreshStatusesAsync();
         if (autoLockOnStart && managed.Count > 0)

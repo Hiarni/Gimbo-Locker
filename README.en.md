@@ -35,7 +35,8 @@ More options:
 - **Nach Abschluss automatisch schließen** (close when done): once everything is locked, the window closes after the chosen time (3 seconds to 5 minutes).
 - **Mit Windows starten (mit Adminrechten)** (start with Windows): creates a Task Scheduler task that starts Gimbo Locker at your
   sign-in with admin rights, without a User Account Control prompt. Turning it off removes the task. Only with the
-  installed version (setup).
+  installed version (setup). Applies to the account that confirms the admin rights; on a standard account that is the admin
+  account whose password you enter in the prompt.
 - **Minimiert starten** (start minimized): the window starts minimized, together with the option below hidden in the notification area.
 - **Beim Schließen in den Infobereich** (close to the notification area): × and the automatic close only hide the window. A click on the
   icon in the notification area opens it again; its menu has lock all, unlock all and exit.
