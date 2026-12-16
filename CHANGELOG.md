@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.1.6
+
+- Releases sind jetzt signiert: Die Prüfsummen (SHA-256) von Setup und ZIP stehen in den Release-Notizen und sind mit dem Gimbo-Schlüssel unterschrieben. Ein übernommenes GitHub-Konto allein kann so kein falsches Release als echt ausgeben
+
 ## 1.1.5
 
 - „Mit Windows starten“ gilt jetzt je Windows-Konto: Zwei Konten auf einem PC überschreiben sich den Autostart nicht mehr. Den bisherigen Autostart übernimmt beim ersten Start das Konto, dem er gehört

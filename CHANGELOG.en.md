@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.1.6
+
+- Releases are now signed: the SHA-256 checksums of setup and ZIP are listed in the release notes and signed with the Gimbo key. A hijacked GitHub account alone can no longer pass off a fake release as genuine
+
 ## 1.1.5
 
 - "Start with Windows" now works per Windows account: two accounts on one PC no longer overwrite each other's autostart. The existing autostart is taken over on first start by the account it belongs to

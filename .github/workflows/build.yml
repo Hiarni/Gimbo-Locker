@@ -2,7 +2,9 @@ name: Build
 
 # Every push to main builds the single-file EXE. A <Version> from GimboLocker.csproj without a tag yet becomes
 # a release: tag v<version>, Gimbo-Locker-Setup-v<version>.exe (Inno Setup, GimboLocker.iss) and
-# Gimbo-Locker-v<version>-Portable-win-x64.zip (EXE + LICENSE.txt), notes from CHANGELOG.md / CHANGELOG.en.md.
+# Gimbo-Locker-v<version>-Portable-win-x64.zip (EXE + LICENSE.txt), notes from CHANGELOG.md / CHANGELOG.en.md
+# plus the SHA-256 of both files. The release starts as a draft: it is published only after the checksums are signed
+# with the Gimbo key on the maintainer's PC (sign-release.py), so nothing unsigned becomes "latest".
 on:
   push:
     branches: [main]
@@ -57,6 +59,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v$VERSION"
+          setup="Gimbo-Locker-Setup-v$VERSION.exe"
+          zip="Gimbo-Locker-v$VERSION-Portable-win-x64.zip"
+          # a draft has no git tag yet, so only a published release is recognised here
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
             echo "::notice::$tag exists already - no new release. For a release, raise <Version> in GimboLocker.csproj."
             exit 0
@@ -71,4 +76,19 @@ jobs:
             section CHANGELOG.en.md
           } > notes.md
           grep -q '^- ' notes.md || { echo "no changelog entry for $VERSION"; exit 1; }
-          gh release create "$tag" "Gimbo-Locker-Setup-v$VERSION.exe" "Gimbo-Locker-v$VERSION-Portable-win-x64.zip" --title "Gimbo Locker v$VERSION" --notes-file notes.md --target "$GITHUB_SHA" --latest
+          {
+            echo
+            echo '---'
+            echo
+            echo '| Datei / File | SHA-256 |'
+            echo '|---|---|'
+            echo "| \`$setup\` | \`$(sha256sum "$setup" | cut -d' ' -f1)\` |"
+            echo "| \`$zip\` | \`$(sha256sum "$zip" | cut -d' ' -f1)\` |"
+          } >> notes.md
+          # a rerun before signing replaces files and notes of the draft and keeps it a draft: sign again afterwards
+          if gh release view "$tag" --json tagName >/dev/null 2>&1; then
+            gh release upload "$tag" "$setup" "$zip" --clobber
+            gh release edit "$tag" --notes-file notes.md --draft=true
+          else
+            gh release create "$tag" "$setup" "$zip" --draft --title "Gimbo Locker v$VERSION" --notes-file notes.md --target "$GITHUB_SHA"
+          fi

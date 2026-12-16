@@ -24,6 +24,7 @@ Add drives once · lock and unlock one or all · status at a glance · autostart
    uninstall under "Apps"), or unpack the **portable** `Gimbo-Locker-v…-Portable-win-x64.zip` and start `GimboLocker.exe` without installing.
    Gimbo Locker asks for administrator rights; without them no drive can be locked.
    If Windows warns (SmartScreen): *More info › Run anyway*.
+   The SHA-256 checksums of both files are listed in the release notes, signed with the Gimbo key since 1.1.6.
 2. Under **Laufwerk hinzufügen** (add drive) pick an unlocked BitLocker drive and press **Hinzufügen**. The list is remembered.
    **Aktualisieren** (refresh) reloads the drive choice and the status of all listed drives.
 3. **Sperren** (lock) on a drive or **Alle sperren** (lock all) for every listed drive. Gimbo Locker asks first, locks with
