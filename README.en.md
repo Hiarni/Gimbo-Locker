@@ -8,7 +8,7 @@
 
 **Lock and unlock your BitLocker drives with one click.**
 
-Add drives once · lock and unlock one or all · status at a glance · autostart with admin rights · notification area · log
+Add drives once · lock and unlock one or all · status at a glance · autostart with admin rights · notification area · signed updates · log
 
 [Download](../../releases/latest) · [Build](#build) · [How it works](#how-it-works) · [FAQ](#faq) · [Changes](CHANGELOG.en.md)
 
@@ -42,7 +42,11 @@ More options:
   account whose password you enter in the prompt.
 - **Minimiert starten** (start minimized): the window starts minimized, together with the option below hidden in the notification area.
 - **Beim Schließen in den Infobereich** (close to the notification area): × and the automatic close only hide the window. A click on the
-  icon in the notification area opens it again; its menu has lock all, unlock all and exit.
+  icon in the notification area opens it again; its menu has lock all, unlock all, check for updates and exit.
+
+**Updates:** at startup Gimbo Locker asks GitHub for a new version. If there is one, **Update X.Y.Z** shows at the top right
+and the log says so. A click downloads the portable ZIP, checks checksum (SHA-256), Gimbo signature and version, swaps the
+EXE and restarts; if anything doesn't match, everything stays as it was. By hand: notification area → *Nach Updates suchen* (check for updates).
 
 ## FAQ
 

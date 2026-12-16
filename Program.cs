@@ -1,5 +1,8 @@
 using System.Diagnostics;
 using System.Drawing.Drawing2D;
+using System.IO.Compression;
+using System.Net;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Runtime.InteropServices;
@@ -10,10 +13,12 @@ namespace GimboLocker;
 internal static class Program
 {
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
         // one instance only: a second start (e.g. from the start menu while autostart runs in the tray) shows the first window
         using var mutex = new Mutex(true, "GimboLocker.Instance", out bool first);
+        // after an update the new EXE starts while the old one is still closing: wait for it instead of showing it
+        if (!first && args.Contains("--updated")) { try { first = mutex.WaitOne(15000); } catch (AbandonedMutexException) { first = true; } }
         using var show = new EventWaitHandle(false, EventResetMode.AutoReset, "GimboLocker.Show");
         if (!first) { show.Set(); return; }
         ApplicationConfiguration.Initialize();
@@ -46,6 +51,8 @@ sealed class MainForm : Form
     static readonly string TaskName = $"Gimbo Locker ({Environment.UserName})";   // one task per Windows account
     const string OldTaskName = "Gimbo Locker";   // up to 1.1.4 one name for all accounts: the last one to switch autostart on won
     bool oldTaskMine;   // that shared task belongs to this account: only then take it over or delete it
+    AppRelease? update;   // newer release found on GitHub
+    Button updateButton = null!;
     static CheckBox Option(string text) => new() { Text = text, AutoSize = true, ForeColor = Color.FromArgb(190, 205, 220), BackColor = Color.Transparent, Font = new Font("Segoe UI", 8) };
     readonly CheckBox autoLockCheck = Option("Beim Programmstart automatisch sperren");
     readonly CheckBox autoCloseCheck = Option("Nach Abschluss automatisch schließen");
@@ -142,8 +149,12 @@ sealed class MainForm : Form
         var minimize = MakeButton("—", panel2, muted, 38);
         minimize.Height = 34; minimize.Anchor = AnchorStyles.Top | AnchorStyles.Right; minimize.Location = new Point(header.Width - 82, 4);
         minimize.Click += (_, _) => WindowState = FormWindowState.Minimized;
-        header.Controls.AddRange(new Control[] { close, minimize });
-        header.Resize += (_, _) => { close.Location = new Point(header.Width - close.Width, 4); minimize.Location = new Point(header.Width - 82, 4); };
+        updateButton = MakeButton("⬆  Update", unlockBack, amber, 150);
+        updateButton.Height = 34; updateButton.Anchor = AnchorStyles.Top | AnchorStyles.Right; updateButton.Visible = false;
+        updateButton.Location = new Point(header.Width - 240, 4);
+        updateButton.Click += async (_, _) => await InstallUpdate();
+        header.Controls.AddRange(new Control[] { close, minimize, updateButton });
+        header.Resize += (_, _) => { close.Location = new Point(header.Width - close.Width, 4); minimize.Location = new Point(header.Width - 82, 4); updateButton.Location = new Point(header.Width - 240, 4); };
         var ready = new Label { Text = "●  ADMINISTRATOR", ForeColor = green, Font = new Font("Segoe UI", 9, FontStyle.Bold), AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
         header.Controls.AddRange(new Control[] { logo, title, sub, ready });
         header.MouseDown += DragWindow;
@@ -267,7 +278,17 @@ sealed class MainForm : Form
         const string probe = "Käse’1";
         Debug.Assert((await RunPowerShell("'RESULT:' + (($env:GL_PW.ToCharArray() | % { [int]$_ }) -join ',')", ("GL_PW", probe))).Output
             .Contains("RESULT:" + string.Join(",", probe.Select(c => (int)c))), "PowerShell-Übergabe verfälscht Zeichen");
+        // self-check: the update takes only a package signed with the Gimbo key for exactly this version
+        const string zip = "Gimbo-Locker-v9.9.9-Portable-win-x64.zip", sha = "301ccbf06636fbedc6fc471d684a54c0501c252c2ab2c17127b13a3fd33afe9d";
+        string Release(string tag, string hash, string sig) => JsonSerializer.Serialize(new { tag_name = tag, body = $"Text\n\n<!-- gimbo-signature\n{zip} {sig}\n-->", assets = new[] { new { name = zip, browser_download_url = "https://github.com/x/" + zip, digest = "sha256:" + hash } } });
+        const string good = "0JPjfQ8eQqg/Wuj9rcDgIkXnf6W0/9+Mpibd8b950PYdsHVDgBPS3Z62erVyAJEtSqlBlnwFw7g1cb3TlxmX9Q==";
+        Debug.Assert(AppUpdate.Parse(Release("v9.9.9", sha, good))!.Signed, "Update: gültige Signatur nicht erkannt");
+        Debug.Assert(!AppUpdate.Parse(Release("v9.9.9", sha.Replace('3', '4'), good))!.Signed, "Update: falsche Prüfsumme gilt als signiert");
+        Debug.Assert(!AppUpdate.Parse(Release("v9.9.9", sha, "AAAA" + good[4..]))!.Signed, "Update: falsche Signatur gilt als gültig");
+        Debug.Assert(!AppUpdate.Parse(Release("v10.0.0", sha, good))!.Signed, "Update: altes Paket gilt als neues");
+        Debug.Assert(!AppUpdate.Parse(Release("v9.9.9", sha, ""))!.Signed, "Update: fehlende Signatur gilt als gültig");
 #endif
+        AppUpdate.CleanupOld(Exe);
         string schtasks = Path.Combine(Sys, "schtasks.exe");
         syncingAutostart = true;
         var task = await RunProcess(schtasks, $"/Query /TN \"{TaskName}\" /XML");
@@ -291,6 +312,58 @@ sealed class MainForm : Form
             Log("Automatische Startsperre aktiviert.");
             await LockAll(false);
         }
+        await CheckForUpdate(false);
+    }
+
+    async Task CheckForUpdate(bool manual)
+    {
+        var current = AppUpdate.ParseVersion(Application.ProductVersion) ?? new Version(0, 0, 0);
+        try
+        {
+            using var http = AppUpdate.CreateClient();
+            var release = await AppUpdate.CheckAsync(http);
+            if (release is null || release.Version <= current)
+            {
+                if (manual) Log($"Gimbo Locker {current.ToString(3)} ist aktuell.");
+                return;
+            }
+            update = release;
+            updateButton.Text = $"⬆  Update {release.VersionText}";
+            updateButton.Visible = true;
+            Log($"Update verfügbar: Gimbo Locker {release.VersionText} (installiert: {current.ToString(3)}).");
+            if (manual) await InstallUpdate();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or JsonException)
+        {
+            if (manual) Log("Update-Prüfung fehlgeschlagen: " + ex.Message);
+        }
+    }
+
+    async Task InstallUpdate()
+    {
+        if (update is null || Busy()) return;
+        if (MessageBox.Show($"Gimbo Locker {update.VersionText} herunterladen und installieren?\n\nDas Programm startet danach neu.", "Update", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        busy = true;
+        updateButton.Enabled = false;
+        try
+        {
+            Log($"Lade Update {update.VersionText} …");
+            using var http = AppUpdate.CreateClient();
+            var newExe = await AppUpdate.PrepareAsync(http, update, Exe, new Progress<double>(p => SetStatus($"UPDATE {p:P0}", cyan)));
+            AppUpdate.Swap(Exe, newExe);
+            if (IsInstalled(Exe)) AppUpdate.SetInstalledVersion(update.VersionText);
+            Log("Update installiert, Gimbo Locker startet neu …");
+            Process.Start(new ProcessStartInfo(Exe, "--updated") { UseShellExecute = false });
+            exiting = true;
+            Close();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or IOException or UnauthorizedAccessException or InvalidDataException or System.ComponentModel.Win32Exception)
+        {
+            Log("FEHLER beim Update: " + ex.Message);
+            SetStatus("UPDATE FEHLGESCHLAGEN", amber);
+            updateButton.Enabled = true;
+        }
+        finally { busy = false; }
     }
 
     void LoadConfig()
@@ -659,6 +732,7 @@ sealed class MainForm : Form
         menu.Items.Add("Öffnen", null, (_, _) => ShowFromTray());
         menu.Items.Add("Alle sperren", null, async (_, _) => { ShowFromTray(); await LockAll(); });
         menu.Items.Add("Alle entsperren", null, async (_, _) => { ShowFromTray(); await UnlockAll(); });
+        menu.Items.Add("Nach Updates suchen", null, async (_, _) => { ShowFromTray(); if (update is null) await CheckForUpdate(true); else await InstallUpdate(); });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Beenden", null, (_, _) => { exiting = true; Close(); });
         return menu;
@@ -843,5 +917,185 @@ sealed class BrandMark : Control
         e.Graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
         e.Graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
         e.Graphics.DrawImage(Logo, ClientRectangle);
+    }
+}
+
+/// <param name="Signed">the checksum is signed with the Gimbo key; only then the update is installed</param>
+sealed record AppRelease(Version Version, Uri ZipUrl, string? Sha256, bool Signed)
+{
+    public string VersionText => Version.ToString(3);
+}
+
+/// <summary>Update from the GitHub releases like the other Gimbo apps: load the ZIP, check checksum, signature and version, swap the EXE.</summary>
+static partial class AppUpdate
+{
+    const string Repo = "Hiarni/Gimbo-Locker";
+    const string ExeName = "GimboLocker.exe";
+    // public Gimbo release key (ECDSA P-256), the same for all Gimbo apps; the private one stays on the maintainer's PC
+    internal const string ReleasePublicKey =
+        "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY17IkfehibhVpfmGC4h0kt1b6QXaCzVynZzdr0Ibz7iSvvnkT+8VSGMuR5zUBccxXTsyIMCxtP+lw90BXVDVWg==";
+
+    [GeneratedRegex(@"v?(?<v>\d+\.\d+(?:\.\d+)?)", RegexOptions.IgnoreCase)]
+    private static partial Regex VersionRx();
+
+    public static Version? ParseVersion(string? text)
+    {
+        var m = VersionRx().Match(text ?? "");
+        return m.Success && Version.TryParse(m.Groups["v"].Value, out var v) ? new Version(v.Major, v.Minor, Math.Max(0, v.Build)) : null;
+    }
+
+    public static HttpClient CreateClient()
+    {
+        var http = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("GimboLocker");
+        http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        return http;
+    }
+
+    public static async Task<AppRelease?> CheckAsync(HttpClient http)
+    {
+        using var resp = await http.GetAsync($"https://api.github.com/repos/{Repo}/releases/latest");
+        if (resp.StatusCode == HttpStatusCode.NotFound) return null;
+        resp.EnsureSuccessStatusCode();
+        return Parse(await resp.Content.ReadAsStringAsync());
+    }
+
+    public static AppRelease? Parse(string json, string publicKey = ReleasePublicKey)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        if (root.TryGetProperty("draft", out var d) && d.ValueKind == JsonValueKind.True) return null;
+        if (root.TryGetProperty("prerelease", out var p) && p.ValueKind == JsonValueKind.True) return null;
+        var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() ?? "" : "";
+        var notes = root.TryGetProperty("body", out var b) ? b.GetString() : null;
+        var version = ParseVersion(tag);
+        if (version is null || !root.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array) return null;
+        foreach (var a in assets.EnumerateArray())
+        {
+            var name = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+            if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
+            var url = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) continue;
+            var digest = a.TryGetProperty("digest", out var g) ? g.GetString() : null;
+            var sha = digest is not null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ? digest[7..].ToLowerInvariant() : null;
+            // the signature counts only for a package of exactly this version (an old signed package is no new one)
+            bool signed = sha is not null && name.Contains("-" + tag, StringComparison.OrdinalIgnoreCase) && IsSigned(notes, name, sha, publicKey);
+            return new AppRelease(version, uri, sha, signed);
+        }
+        return null;
+    }
+
+    /// <summary>The notes end with a hidden block, one line per package "&lt;name&gt; &lt;base64&gt;", signed over "&lt;name&gt;\n&lt;sha256&gt;".</summary>
+    internal static bool IsSigned(string? notes, string assetName, string sha256, string publicKey = ReleasePublicKey)
+    {
+        if (string.IsNullOrEmpty(notes)) return false;
+        var m = Regex.Match(notes, $@"^{Regex.Escape(assetName)} ([A-Za-z0-9+/]+={{0,2}})\s*$", RegexOptions.Multiline);
+        if (!m.Success) return false;
+        try
+        {
+            using var key = ECDsa.Create();
+            key.ImportSubjectPublicKeyInfo(Convert.FromBase64String(publicKey), out _);
+            return key.VerifyData(System.Text.Encoding.UTF8.GetBytes($"{assetName}\n{sha256.ToLowerInvariant()}"),
+                Convert.FromBase64String(m.Groups[1].Value), HashAlgorithmName.SHA256);
+        }
+        catch (Exception ex) when (ex is FormatException or CryptographicException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Loads the update and puts the new EXE as "…exe.new" next to the running one. Nothing is replaced if anything is wrong.</summary>
+    public static async Task<string> PrepareAsync(HttpClient http, AppRelease release, string exePath, IProgress<double> progress)
+    {
+        // without the Gimbo signature nothing is loaded: a hijacked GitHub account alone must not ship an update
+        if (!release.Signed || release.Sha256 is not { Length: 64 } expected)
+            throw new InvalidOperationException("Dieses Update hat keine gültige Gimbo-Signatur und wird darum nicht installiert. Es wurde nichts geändert.");
+        var dir = Path.GetDirectoryName(exePath)!;
+        var newExe = exePath + ".new";
+        var download = Path.Combine(dir, $".gimbo-update-{Guid.NewGuid().ToString("N")[..6]}.zip");
+        try
+        {
+            using (var resp = await http.GetAsync(release.ZipUrl, HttpCompletionOption.ResponseHeadersRead))
+            {
+                resp.EnsureSuccessStatusCode();
+                var total = resp.Content.Headers.ContentLength ?? -1;
+                await using var src = await resp.Content.ReadAsStreamAsync();
+                await using var dst = File.Create(download);
+                var buf = new byte[81920];
+                long got = 0;
+                int n;
+                while ((n = await src.ReadAsync(buf)) > 0)
+                {
+                    await dst.WriteAsync(buf.AsMemory(0, n));
+                    got += n;
+                    if (total > 0) progress.Report(0.9 * got / total);
+                }
+            }
+            string actual;
+            await using (var fs = File.OpenRead(download)) actual = Convert.ToHexString(await SHA256.HashDataAsync(fs)).ToLowerInvariant();
+            if (actual != expected)
+                throw new InvalidOperationException("Das heruntergeladene Update ist beschädigt (Prüfsumme stimmt nicht). Es wurde nichts geändert.");
+            DeleteFile(newExe);
+            using (var zip = ZipFile.OpenRead(download))
+            {
+                var entry = zip.Entries.FirstOrDefault(e => e.Name.Equals(ExeName, StringComparison.OrdinalIgnoreCase))
+                            ?? throw new InvalidOperationException("Im Update fehlt das Programm.");
+                entry.ExtractToFile(newExe);
+            }
+            var info = FileVersionInfo.GetVersionInfo(newExe);
+            if (new FileInfo(newExe).Length < 1_000_000 || (ParseVersion(info.ProductVersion) ?? ParseVersion(info.FileVersion)) is not { } v || v < release.Version)
+                throw new InvalidOperationException($"Das Update hat nicht die erwartete Version {release.VersionText}. Es wurde nichts geändert.");
+            progress.Report(1);
+            return newExe;
+        }
+        catch
+        {
+            try { DeleteFile(newExe); } catch { }
+            throw;
+        }
+        finally
+        {
+            try { DeleteFile(download); } catch { }
+        }
+    }
+
+    /// <summary>Swaps the running EXE for the new one (Windows allows renaming a running EXE).</summary>
+    public static void Swap(string exePath, string newExe)
+    {
+        var old = exePath + ".old";
+        DeleteFile(old);
+        File.Move(exePath, old);
+        try { File.Move(newExe, exePath); }
+        catch { File.Move(old, exePath); throw; }
+    }
+
+    /// <summary>The swap bypasses the setup: keep the version under "Apps" right (Inno Setup's uninstall entry).</summary>
+    public static void SetInstalledVersion(string version)
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{B5CD794F-32BE-450D-A795-47A73BE1A9D8}_is1", true);
+            key?.SetValue("DisplayVersion", version);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException) { }
+    }
+
+    public static void CleanupOld(string exePath)
+    {
+        try
+        {
+            foreach (var f in new[] { exePath + ".old", exePath + ".new" }) DeleteFile(f);
+            if (Path.GetDirectoryName(exePath) is { Length: > 0 } dir)
+                foreach (var f in Directory.GetFiles(dir, ".gimbo-update-*")) DeleteFile(f);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    static void DeleteFile(string file)
+    {
+        if (!File.Exists(file)) return;
+        var a = File.GetAttributes(file);
+        if ((a & FileAttributes.ReadOnly) != 0) File.SetAttributes(file, a & ~FileAttributes.ReadOnly);
+        File.Delete(file);
     }
 }

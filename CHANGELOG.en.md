@@ -12,6 +12,11 @@
 
 </div>
 
+## 1.2.0
+
+- Updates right from the app: at startup Gimbo Locker checks GitHub for a new version, then **Update X.Y.Z** shows at the top right. Only a package with a valid Gimbo signature, matching checksum and version is installed; the app then restarts
+- New in the notification area menu: **Nach Updates suchen** (check for updates)
+
 ## 1.1.6
 
 - Releases are now signed: the SHA-256 checksums of setup and ZIP are listed in the release notes and signed with the Gimbo key. A hijacked GitHub account alone can no longer pass off a fake release as genuine

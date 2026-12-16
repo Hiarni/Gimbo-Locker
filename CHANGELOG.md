@@ -12,6 +12,11 @@
 
 </div>
 
+## 1.2.0
+
+- Updates direkt aus der App: Beim Start prüft Gimbo Locker GitHub auf eine neue Version, oben rechts erscheint dann **Update X.Y.Z**. Installiert wird nur ein Paket mit gültiger Gimbo-Signatur, passender Prüfsumme und Version; danach startet die App neu
+- Im Infobereich-Menü neu: **Nach Updates suchen**
+
 ## 1.1.6
 
 - Releases sind jetzt signiert: Die Prüfsummen (SHA-256) von Setup und ZIP stehen in den Release-Notizen und sind mit dem Gimbo-Schlüssel unterschrieben. Ein übernommenes GitHub-Konto allein kann so kein falsches Release als echt ausgeben

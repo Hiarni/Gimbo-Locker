@@ -8,7 +8,7 @@
 
 **BitLocker-Laufwerke mit einem Klick sperren und entsperren.**
 
-Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Status auf einen Blick · Autostart mit Adminrechten · Infobereich · Protokoll
+Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Status auf einen Blick · Autostart mit Adminrechten · Infobereich · signierte Updates · Protokoll
 
 [Download](../../releases/latest) · [Bauen](#bauen) · [So gehts](#so-gehts) · [Häufige Fragen](#häufige-fragen) · [Änderungen](CHANGELOG.md)
 
@@ -42,7 +42,11 @@ Weitere Schalter:
   Admin-Konto, dessen Kennwort du in der Abfrage eingibst.
 - **Minimiert starten**: Das Fenster startet minimiert, mit „In den Infobereich“ gleich unsichtbar im Infobereich.
 - **Beim Schließen in den Infobereich**: × und das automatische Schließen blenden das Fenster nur aus. Das Symbol im Infobereich
-  öffnet es per Klick wieder; sein Menü hat *Alle sperren*, *Alle entsperren* und *Beenden*.
+  öffnet es per Klick wieder; sein Menü hat *Alle sperren*, *Alle entsperren*, *Nach Updates suchen* und *Beenden*.
+
+**Updates:** Beim Start fragt Gimbo Locker GitHub nach einer neuen Version. Gibt es eine, steht oben rechts **Update X.Y.Z**
+und im Protokoll ein Hinweis. Ein Klick lädt die portable ZIP, prüft Prüfsumme (SHA-256), Gimbo-Signatur und Version, tauscht
+die EXE und startet neu; passt etwas nicht, bleibt alles, wie es war. Von Hand: Infobereich → *Nach Updates suchen*.
 
 ## Häufige Fragen
 
