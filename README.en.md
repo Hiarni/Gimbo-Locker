@@ -43,7 +43,7 @@ Add drives once · lock and unlock one or all · autostart with admin rights · 
 | **Updates** | Asks GitHub for a new version at startup; then **Update X.Y.Z** shows at the top right. A click downloads the portable ZIP, checks SHA-256 checksum, Gimbo signature and version, swaps the EXE and restarts. By hand from the notification area |
 | **Log** | Every action with its time in the log at the bottom of the window, errors with the reason |
 
-## You can rely on
+## You can rely on this
 
 - **Passwords stay in the program:** they never go through a command line and are neither saved nor logged.
 - **Locking is checked:** a drive shows as locked only once Windows reports it locked.
@@ -80,7 +80,7 @@ the autostart task.
 - **Privacy:** no telemetry, no account. The program connects only to GitHub (update check).
 - **Trademarks:** Microsoft, Windows and BitLocker are trademarks of the Microsoft group of companies. Gimbo Locker is not affiliated with Microsoft.
 
-## Build
+## Building
 
 ```powershell
 dotnet publish GimboLocker.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
