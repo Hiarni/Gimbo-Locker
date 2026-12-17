@@ -8,9 +8,9 @@
 
 **BitLocker-Laufwerke mit einem Klick sperren und entsperren.**
 
-Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Status auf einen Blick · Autostart mit Adminrechten · Infobereich · signierte Updates · Protokoll
+Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Autostart mit Adminrechten · Infobereich · signierte Updates
 
-[Download](../../releases/latest) · [Bauen](#bauen) · [So gehts](#so-gehts) · [Häufige Fragen](#häufige-fragen) · [Änderungen](CHANGELOG.md)
+[Download](../../releases/latest) · [Schnellstart](#schnellstart) · [Funktionen](#funktionen) · [Häufige Fragen](#häufige-fragen) · [Änderungen](CHANGELOG.md)
 
 <sub>Windows 10/11 (64 Bit) · Setup oder portable ZIP · nutzt <code>manage-bde</code> und die BitLocker-Schnittstelle von Windows · braucht Administratorrechte · Oberfläche Deutsch</sub>
 
@@ -18,40 +18,40 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Status
 
 ![Gimbo Locker mit drei verwalteten Laufwerken](docs/screenshots/main.png)
 
-## So gehts
+## Schnellstart
 
-1. Aus den [Releases](../../releases/latest) **`Gimbo-Locker-Setup-v….exe`** laden und installieren (Startmenü, auf Wunsch Desktop,
-   deinstallierbar unter „Apps“) oder die **portable** `Gimbo-Locker-v…-Portable-win-x64.zip` entpacken und `GimboLocker.exe` ohne Installation starten.
-   Gimbo Locker fragt nach Administratorrechten, ohne sie lässt sich kein Laufwerk sperren.
-   Warnt Windows (SmartScreen): *Weitere Informationen › Trotzdem ausführen*.
-   Die Prüfsummen (SHA-256) beider Dateien stehen in den Release-Notizen, seit 1.1.6 mit dem Gimbo-Schlüssel signiert.
-2. Unter **Laufwerk hinzufügen** ein entsperrtes BitLocker-Laufwerk wählen und **Hinzufügen** drücken. Die Liste merkt sich das Programm.
-   **Aktualisieren** liest die Laufwerksauswahl und den Status aller eingetragenen Laufwerke neu.
-3. **Sperren** bei einem Laufwerk oder **Alle sperren** für alle eingetragenen. Gimbo Locker fragt vorher nach, sperrt mit
-   `manage-bde -lock … -ForceDismount` und prüft danach, ob das Laufwerk wirklich gesperrt ist.
-4. **Entsperren** bei einem gesperrten Laufwerk fragt nach dessen BitLocker-Kennwort. **Alle entsperren** fragt der Reihe nach
-   für jedes gesperrte Laufwerk; **Abbrechen** beendet die Runde. Bei falschem Kennwort fragt es erneut.
+1. **Setup** (empfohlen): `Gimbo-Locker-Setup-v….exe` aus [Releases](../../releases/latest) ausführen (Startmenü, auf Wunsch Desktop,
+   deinstallierbar unter „Apps“). **Portabel**: `Gimbo-Locker-v…-Portable-win-x64.zip` entpacken und `GimboLocker.exe` starten.
+2. Unter **Laufwerk hinzufügen** ein entsperrtes BitLocker-Laufwerk wählen und **Hinzufügen** drücken.
+3. **Sperren** bei einem Laufwerk oder **Alle sperren**. Zum Öffnen **Entsperren** und das BitLocker-Kennwort eingeben.
 
-Weitere Schalter:
+> Zeigt Windows eine SmartScreen-Warnung: *Weitere Informationen* → *Trotzdem ausführen*. Die Abfrage nach Administratorrechten ist nötig,
+> weil Windows BitLocker-Laufwerke nur so sperren lässt.
+> Die Prüfsummen (SHA-256) beider Dateien stehen in den Release-Notizen. Seit 1.1.6 sind sie zusätzlich mit dem Gimbo-Schlüssel signiert;
+> Gimbo Locker installiert nur Updates mit gültiger Signatur.
 
-- **Beim Programmstart automatisch sperren**: Jeder Start von Gimbo Locker sperrt alle eingetragenen Laufwerke ohne Nachfrage.
-- **Nach Abschluss automatisch schließen**: Ist alles gesperrt, schließt sich das Fenster nach der gewählten Zeit (3 Sekunden bis 5 Minuten).
-- **Mit Windows starten (mit Adminrechten)**: legt eine Aufgabe in der Aufgabenplanung an, die Gimbo Locker bei deiner Anmeldung
-  mit Adminrechten startet, ohne Rückfrage der Benutzerkontensteuerung. Ausschalten entfernt die Aufgabe wieder. Nur mit der
-  installierten Version (Setup). Gilt für das Konto, mit dem die Adminrechte bestätigt werden; an einem Standardkonto also für das
-  Admin-Konto, dessen Kennwort du in der Abfrage eingibst.
-- **Minimiert starten**: Das Fenster startet minimiert, mit „In den Infobereich“ gleich unsichtbar im Infobereich.
-- **Beim Schließen in den Infobereich**: × und das automatische Schließen blenden das Fenster nur aus. Das Symbol im Infobereich
-  öffnet es per Klick wieder; sein Menü hat *Alle sperren*, *Alle entsperren*, *Nach Updates suchen* und *Beenden*.
+## Funktionen
 
-**Updates:** Beim Start fragt Gimbo Locker GitHub nach einer neuen Version. Gibt es eine, steht oben rechts **Update X.Y.Z**
-und im Protokoll ein Hinweis. Ein Klick lädt die portable ZIP, prüft Prüfsumme (SHA-256), Gimbo-Signatur und Version, tauscht
-die EXE und startet neu; passt etwas nicht, bleibt alles, wie es war. Von Hand: Infobereich → *Nach Updates suchen*.
+| Bereich | Was es tut |
+|---|---|
+| **Laufwerke** | BitLocker-Laufwerke einmal eintragen, die Liste bleibt gespeichert. Oben die Zahl der verwalteten und der gesperrten Laufwerke, je Laufwerk der Zustand (Gesperrt, Entsperrt). **Aktualisieren** liest Auswahl und Zustand neu, **Entfernen** nimmt ein Laufwerk nur aus der Liste (es bleibt, wie es ist) |
+| **Sperren** | Einzeln oder **Alle sperren**, nach einer Rückfrage. Sperrt mit `manage-bde -lock … -ForceDismount` und prüft danach, ob das Laufwerk wirklich gesperrt ist |
+| **Entsperren** | Einzeln oder **Alle entsperren**: fragt der Reihe nach das Kennwort jedes gesperrten Laufwerks ab, bei falschem Kennwort erneut; **Abbrechen** beendet die Runde |
+| **Automatik** | **Beim Programmstart automatisch sperren** (alle eingetragenen Laufwerke ohne Nachfrage) und **Nach Abschluss automatisch schließen** (nach 3 Sekunden bis 5 Minuten) |
+| **Start mit Windows** | **Mit Windows starten (mit Adminrechten)** legt eine Aufgabe in der Aufgabenplanung an: Gimbo Locker startet bei der Anmeldung ohne Rückfrage der Benutzerkontensteuerung. Je Windows-Konto, nur mit dem Setup. Dazu **Minimiert starten** |
+| **Infobereich** | **Beim Schließen in den Infobereich**: × blendet das Fenster nur aus. Ein Klick auf das Symbol öffnet es, sein Menü hat *Alle sperren*, *Alle entsperren*, *Nach Updates suchen* und *Beenden*. Ein zweiter Start holt das laufende Fenster nach vorn |
+| **Updates** | Fragt beim Start GitHub nach einer neuen Version; dann steht oben rechts **Update X.Y.Z**. Ein Klick lädt die portable ZIP, prüft SHA-256-Prüfsumme, Gimbo-Signatur und Version, tauscht die EXE und startet neu. Von Hand über den Infobereich |
+| **Protokoll** | Jede Aktion mit Uhrzeit im Systemprotokoll unten im Fenster, Fehler mit Grund |
+
+## Darauf ist Verlass
+
+- **Kennwörter bleiben im Programm:** Sie gehen nicht über eine Befehlszeile, werden nicht gespeichert und nicht protokolliert.
+- **Sperren wird geprüft:** Erst wenn Windows das Laufwerk als gesperrt meldet, steht es als gesperrt in der Liste.
+- **Nur signierte Updates:** Stimmen Prüfsumme, Signatur oder Version nicht, bleibt alles, wie es war.
+- **Hilfsprogramme nur aus Windows:** `manage-bde`, PowerShell und die Aufgabenplanung laufen immer aus dem Windows-Ordner.
+- **Kein Konto, keine Telemetrie.** Verbindungen gibt es nur zu GitHub (Update-Prüfung).
 
 ## Häufige Fragen
-
-**Warum braucht Gimbo Locker Administratorrechte?**
-Windows lässt BitLocker-Laufwerke nur mit Adminrechten sperren und ihren Status lesen.
 
 **Welche Laufwerke lassen sich sperren?**
 Mit BitLocker verschlüsselte Daten- und Wechsellaufwerke. Das Windows-Laufwerk (meist C:) lässt sich im laufenden Betrieb nicht
@@ -66,20 +66,32 @@ Die Aufgabe startet die EXE bei jeder Anmeldung mit Adminrechten. Liegt sie in e
 Programm sie dort austauschen und so unbemerkt Adminrechte bekommen. Darum gibt es den Autostart nur mit dem Setup, das
 Gimbo Locker fest unter „Programme“ installiert.
 
+**Für welches Konto gilt der Autostart?**
+Für das Konto, mit dem die Adminrechte bestätigt werden. An einem Standardkonto ist das das Admin-Konto, dessen Kennwort du in
+der Abfrage eingibst.
+
 **Wo liegen die Einstellungen?**
-In `%APPDATA%\GimboLocker`: `volumes.json` (eingetragene Laufwerke) und `settings.json` (Schalter); die Deinstallation lässt sie stehen, entfernt aber die Autostart-Aufgabe. „Entfernen“ nimmt ein Laufwerk
-nur aus der Liste, es wird dabei nicht entsperrt.
-
-## Bauen
-
-1. [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) installieren.
-2. `BUILD-EXE.bat` starten. Die fertige Datei liegt danach in `publish\GimboLocker.exe` (eine einzelne EXE, .NET ist eingebaut).
-3. Das Setup entsteht mit [Inno Setup 6](https://jrsoftware.org/isinfo.php): `ISCC /DAppVersion=X.Y.Z GimboLocker.iss`. Releases baut der Workflow auf GitHub.
+In `%APPDATA%\GimboLocker`: `volumes.json` (eingetragene Laufwerke) und `settings.json` (Schalter). Die Deinstallation lässt sie
+stehen, entfernt aber die Autostart-Aufgabe.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Locker"></p>
 
 ## Lizenz und Rechtliches
 
-- [MIT-Lizenz](LICENSE) © 2026 Hiarni.
-- Bereitgestellt ohne Gewähr. Bewahre den BitLocker-Wiederherstellungsschlüssel jedes Laufwerks sicher auf.
-- Microsoft, Windows und BitLocker sind Marken der Microsoft-Unternehmensgruppe. Gimbo Locker steht in keiner Verbindung zu Microsoft.
+- **Lizenz:** Gimbo Locker steht unter der [MIT-Lizenz](LICENSE). Nutzen, ändern und weitergeben ist erlaubt, solange der Copyright-Hinweis erhalten bleibt. Die Software wird ohne Gewähr bereitgestellt.
+- **Wiederherstellungsschlüssel:** Bewahre den BitLocker-Wiederherstellungsschlüssel jedes Laufwerks sicher auf. Gimbo Locker kann ein vergessenes Kennwort nicht ersetzen.
+- **Datenschutz:** Keine Telemetrie, kein Konto. Das Programm verbindet sich nur mit GitHub (Update-Prüfung).
+- **Marken:** Microsoft, Windows und BitLocker sind Marken der Microsoft-Unternehmensgruppe. Gimbo Locker steht in keiner Verbindung zu Microsoft.
+
+## Bauen
+
+```powershell
+dotnet publish GimboLocker.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+```
+
+Benötigt das .NET 8 SDK (oder `BUILD-EXE.bat` starten). Ergebnis: `publish\GimboLocker.exe`, eine einzelne EXE mit eingebautem .NET.
+Das Setup entsteht mit [Inno Setup 6](https://jrsoftware.org/isinfo.php): `ISCC /DAppVersion=X.Y.Z GimboLocker.iss`. Releases baut der Workflow auf GitHub.
+
+---
+
+<div align="center"><sub>Entwickelt von <a href="https://github.com/Hiarni">Hiarni</a> · <a href="LICENSE">MIT-Lizenz</a></sub></div>
