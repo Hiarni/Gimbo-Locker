@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.2.1
+
+- New app icon without the small G: just the padlock on the steel tile, in the setup too
+
 ## 1.2.0
 
 - Updates right from the app: at startup Gimbo Locker checks GitHub for a new version, then **Update X.Y.Z** shows at the top right. Only a package with a valid Gimbo signature, matching checksum and version is installed; the app then restarts

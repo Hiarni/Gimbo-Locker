@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.2.1
+
+- Neues App-Icon ohne das kleine G: nur das Schloss auf der Stahl-Kachel, auch im Setup
+
 ## 1.2.0
 
 - Updates direkt aus der App: Beim Start prüft Gimbo Locker GitHub auf eine neue Version, oben rechts erscheint dann **Update X.Y.Z**. Installiert wird nur ein Paket mit gültiger Gimbo-Signatur, passender Prüfsumme und Version; danach startet die App neu
