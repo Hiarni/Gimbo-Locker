@@ -1,5 +1,4 @@
-﻿; Gimbo Locker – Setup (Inno Setup 6)
-; Bau: ISCC /DAppVersion=X.Y.Z GimboLocker.iss  (erwartet die veröffentlichte EXE in publish\GimboLocker.exe)
+﻿; ISCC /DAppVersion=<version> GimboLocker.iss  (needs publish\GimboLocker.exe)
 
 #define AppName "Gimbo Locker"
 #define AppPublisher "Hiarni"
@@ -19,7 +18,7 @@ AppCopyright=© 2026 Hiarni · MIT-Lizenz
 VersionInfoVersion={#AppVersion}
 DefaultDirName={autopf}\{#AppName}
 DisableProgramGroupPage=yes
-; always under Program Files: only there is the admin autostart safe (folder not writable without admin rights)
+; always under Program Files: only there the admin autostart is safe (not writable without admin rights)
 DisableDirPage=yes
 OutputDir=.
 OutputBaseFilename=Gimbo-Locker-Setup-v{#AppVersion}
@@ -36,7 +35,7 @@ WizardStyle=modern
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-; the app runs only once (mutex in Program.cs): setup and uninstall ask to close it first
+; setup and uninstall ask to close the running app
 AppMutex=GimboLocker.Instance
 CloseApplications=yes
 RestartApplications=no
@@ -56,7 +55,7 @@ Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; GroupDescription: "{cm
 Source: "publish\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 
 [InstallDelete]
-; up to 1.1.3 the EXE was called GIMBO-LOCKER.exe
+; old EXE name
 Type: files; Name: "{app}\GIMBO-LOCKER.exe"
 
 [Icons]
@@ -67,5 +66,5 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent shellexec runascurrentuser
 
 [UninstallRun]
-; the autostart tasks ("Mit Windows starten", one per Windows account) would otherwise point to a deleted file
+; the autostart tasks (one per Windows account) would otherwise point to a deleted file
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ""Get-ScheduledTask -TaskName 'Gimbo Locker*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false"""; Flags: runhidden; RunOnceId: "RemoveAutostartTask"

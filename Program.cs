@@ -16,9 +16,9 @@ internal static class Program
     static void Main(string[] args)
     {
         if (args.Contains("--selftest")) { Environment.ExitCode = SelfTest.Run(); return; }   // run by the build before every release
-        // one instance only: a second start (e.g. from the start menu while autostart runs in the tray) shows the first window
+        // one instance only: a second start shows the running window
         using var mutex = new Mutex(true, "GimboLocker.Instance", out bool first);
-        // after an update the new EXE starts while the old one is still closing: wait for it instead of showing it
+        // after an update the old EXE may still be closing: wait for it
         if (!first && args.Contains("--updated")) { try { first = mutex.WaitOne(15000); } catch (AbandonedMutexException) { first = true; } }
         using var show = new EventWaitHandle(false, EventResetMode.AutoReset, "GimboLocker.Show");
         if (!first) { show.Set(); return; }
@@ -37,7 +37,7 @@ sealed class MainForm : Form
     readonly Color cyan = Color.FromArgb(34, 211, 238);
     readonly Color green = Color.FromArgb(74, 222, 128);
     readonly Color muted = Color.FromArgb(145, 163, 184);
-    readonly Color amber = Color.FromArgb(251, 191, 36);       // same yellow as the "ENTSPERRT" state
+    readonly Color amber = Color.FromArgb(251, 191, 36);
     readonly Color unlockBack = Color.FromArgb(70, 54, 18);
     readonly string configDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GimboLocker");
     string ConfigPath => Path.Combine(configDir, "volumes.json");
@@ -47,12 +47,12 @@ sealed class MainForm : Form
     int autoCloseSeconds = 5;
     bool closeToTray = false;
     bool startMinimized = false;
-    bool exiting;           // true only for "Beenden" in the tray menu: then closing really ends the program
+    bool exiting;           // only "Beenden" in the tray menu really ends the program
     bool syncingAutostart;  // suppresses the checkbox handler while the state is read from the task scheduler
     static readonly string TaskName = $"Gimbo Locker ({Environment.UserName})";   // one task per Windows account
-    const string OldTaskName = "Gimbo Locker";   // up to 1.1.4 one name for all accounts: the last one to switch autostart on won
-    bool oldTaskMine;   // that shared task belongs to this account: only then take it over or delete it
-    AppRelease? update;   // newer release found on GitHub
+    const string OldTaskName = "Gimbo Locker";   // former task shared by all accounts (they overwrote each other)
+    bool oldTaskMine;   // only a shared task of this account is taken over or deleted
+    AppRelease? update;
     Task updateCheck = Task.CompletedTask;
     Button updateButton = null!;
     static CheckBox Option(string text) => new() { Text = text, AutoSize = true, ForeColor = Color.FromArgb(190, 205, 220), BackColor = Color.Transparent, Font = new Font("Segoe UI", 8) };
@@ -202,7 +202,6 @@ sealed class MainForm : Form
         autoCloseCheck.Location = new Point(0, 101);
         autoCloseCheck.CheckedChanged += (_, _) => { autoClose = autoCloseCheck.Checked; SaveSettings(); };
         var delayCaption = new Label { Text = "SCHLIESSEN NACH", ForeColor = muted, AutoSize = true, Font = new Font("Segoe UI", 7, FontStyle.Bold), Location = new Point(390, 73) };
-        // Plain, flat seconds selector: no rounded backdrop or extra host panel.
         closeDelay.Location = new Point(390, 91);
         closeDelay.Size = new Size(116, 34);
         closeDelay.BackColor = bg;
@@ -217,7 +216,6 @@ sealed class MainForm : Form
                 Rectangle.Inflate(e.Bounds, -10, 0), Color.FromArgb(235, 243, 250), TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         };
         closeDelay.SelectedIndexChanged += (_, _) => { if (closeDelay.SelectedItem is int n) { autoCloseSeconds = n; SaveSettings(); } };
-        // third column: how the program starts and closes
         autostartCheck.Location = new Point(560, 73);
         autostartCheck.CheckedChanged += async (_, _) => { if (!syncingAutostart) await SetAutostart(autostartCheck.Checked); };
         minimizedCheck.Location = new Point(560, 101);
@@ -287,7 +285,7 @@ sealed class MainForm : Form
         }
         autostartCheck.Checked = task.ExitCode == 0;
         syncingAutostart = false;
-        // take over this account's shared task from up to 1.1.4 (it may still point to GIMBO-LOCKER.exe of up to 1.1.3)
+        // take over this account's shared task (it may still point to the old GIMBO-LOCKER.exe)
         if (oldTaskMine && IsInstalled(Exe))
         {
             await SetAutostart(true);
@@ -573,7 +571,7 @@ sealed class MainForm : Form
         }
     }
 
-    // one lock/unlock round at a time (e.g. auto lock at start and "Alle entsperren" from the tray must not interleave)
+    // one lock/unlock round at a time (start lock and tray actions must not interleave)
     bool Busy()
     {
         if (busy) Log("Es läuft noch eine Aktion, bitte kurz warten.");
@@ -643,7 +641,7 @@ sealed class MainForm : Form
             if (password == null) { Log($"Entsperren von {drive} abgebrochen."); return false; }
             SetStatus("ENTSPERREN LÄUFT…", cyan);
             Log($"Entsperre {drive} …");
-            // drive is validated by NormalizeDrive (letter + colon); the password goes in as an environment variable (no quoting, no codepage)
+            // drive is validated by NormalizeDrive; the password goes in as an environment variable (no quoting, no codepage)
             var result = await RunPowerShell(
                 $"$v = Get-CimInstance -Namespace root/CIMV2/Security/MicrosoftVolumeEncryption -ClassName Win32_EncryptableVolume -Filter \"DriveLetter='{drive}'\"\n" +
                 "if ($v) { 'RESULT:' + (Invoke-CimMethod -InputObject $v -MethodName UnlockWithPassphrase -Arguments @{ PassPhrase = $env:GL_PW }).ReturnValue } else { 'RESULT:kein-BitLocker-Volume' }",
@@ -819,7 +817,7 @@ sealed class MainForm : Form
             {
                 var p = PointToClient(new Point((int)m.LParam & 0xFFFF, (int)m.LParam.ToInt64() >> 16));
                 int grip = 9;
-                // Header is a native caption area, so dragging works even on labels and empty header space.
+                // the header is a native caption area, so it drags the window
                 if (p.Y >= 0 && p.Y <= 102 && p.X >= grip && p.X < Width - 92) { m.Result = (IntPtr)HTCAPTION; return; }
                 if (p.X <= grip && p.Y <= grip) m.Result = (IntPtr)HTTOPLEFT;
                 else if (p.X >= Width - grip && p.Y <= grip) m.Result = (IntPtr)HTTOPRIGHT;
@@ -842,8 +840,7 @@ sealed class RoundedPanel : Panel
     protected override void OnResize(EventArgs e) { base.OnResize(e); Invalidate(); }
     protected override void OnPaintBackground(PaintEventArgs e)
     {
-        // Outside the rounded shape, show the actual parent surface (not a same-color
-        // rectangular backdrop). Then paint only the rounded card itself.
+        // outside the rounded shape show the parent's color, then paint the card
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         e.Graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
         Color parentColor = Parent?.BackColor ?? Color.FromArgb(10, 17, 30);
@@ -901,7 +898,7 @@ sealed class DarkMenuRenderer(Color hover) : ToolStripProfessionalRenderer
 
 sealed class BrandMark : Control
 {
-    // app logo (small family icon without G, 128 px), scaled down smoothly to any size
+    // 128 px logo, scaled down smoothly
     static readonly Image Logo = Image.FromStream(typeof(BrandMark).Assembly.GetManifestResourceStream("logo.png")!);
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -922,7 +919,7 @@ static class SelfTest
         int count = 0;
         void Check(bool ok, string what) { count++; if (!ok) failed.Add(what); }
 
-        // values reach PowerShell unchanged (umlauts and ’ were garbled by the old stdin handover)
+        // values reach PowerShell unchanged (umlauts and ’ break when sent over stdin)
         const string probe = "Käse’1";
         var ps = MainForm.RunPowerShell("'RESULT:' + (($env:GL_PW.ToCharArray() | % { [int]$_ }) -join ',')", ("GL_PW", probe)).GetAwaiter().GetResult();
         Check(ps.Output.Contains("RESULT:" + string.Join(",", probe.Select(c => (int)c))), "PowerShell-Übergabe verfälscht Zeichen: " + ps.Output.Trim());
@@ -959,12 +956,12 @@ sealed record AppRelease(Version Version, Uri ZipUrl, string? Sha256, bool Signe
     public string VersionText => Version.ToString(3);
 }
 
-/// <summary>Update from the GitHub releases like the other Gimbo apps: load the ZIP, check checksum, signature and version, swap the EXE.</summary>
+/// <summary>Update from the GitHub releases: load the ZIP, check checksum, signature and version, swap the EXE.</summary>
 static partial class AppUpdate
 {
     const string Repo = "Hiarni/Gimbo-Locker";
     const string ExeName = "GimboLocker.exe";
-    // public Gimbo release key (ECDSA P-256), the same for all Gimbo apps; the private one stays on the maintainer's PC
+    // public Gimbo release key (ECDSA P-256); the private key stays on the maintainer's PC
     internal const string ReleasePublicKey =
         "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY17IkfehibhVpfmGC4h0kt1b6QXaCzVynZzdr0Ibz7iSvvnkT+8VSGMuR5zUBccxXTsyIMCxtP+lw90BXVDVWg==";
 

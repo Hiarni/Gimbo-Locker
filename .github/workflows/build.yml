@@ -1,10 +1,7 @@
 name: Build
 
-# Every push to main builds the single-file EXE. A <Version> from GimboLocker.csproj without a tag yet becomes
-# a release: tag v<version>, Gimbo-Locker-Setup-v<version>.exe (Inno Setup, GimboLocker.iss) and
-# Gimbo-Locker-v<version>-Portable-win-x64.zip (EXE + LICENSE.txt), notes from CHANGELOG.md / CHANGELOG.en.md
-# plus the SHA-256 of both files. The release starts as a draft: it is published only after the checksums are signed
-# with the Gimbo key on the maintainer's PC (sign-release.py), so nothing unsigned becomes "latest".
+# A new <Version> in GimboLocker.csproj becomes a draft release (setup, portable ZIP, notes from both changelogs, SHA-256).
+# It is published only after the checksums are signed with the Gimbo key (sign-release.py).
 on:
   push:
     branches: [main]
@@ -39,7 +36,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "publish failed" }
           $product = (Get-Item publish\GimboLocker.exe).VersionInfo.ProductVersion
           if ($product -notlike "$version*") { throw "exe reports $product, csproj $version" }
-          # self-check of the published EXE (signature check, password handover, autostart owner): no release if it fails
+          # no release if the self-test of the published EXE fails
           $test = Start-Process publish\GimboLocker.exe -ArgumentList '--selftest' -Wait -PassThru -NoNewWindow -RedirectStandardOutput selftest.out -RedirectStandardError selftest.err
           Get-Content selftest.out, selftest.err
           if ($test.ExitCode -ne 0) { throw "selftest failed ($($test.ExitCode))" }
@@ -89,7 +86,7 @@ jobs:
             echo "| \`$setup\` | \`$(sha256sum "$setup" | cut -d' ' -f1)\` |"
             echo "| \`$zip\` | \`$(sha256sum "$zip" | cut -d' ' -f1)\` |"
           } >> notes.md
-          # a rerun before signing replaces files and notes of the draft and keeps it a draft: sign again afterwards
+          # a rerun replaces files and notes of the draft: sign again afterwards
           if gh release view "$tag" --json tagName >/dev/null 2>&1; then
             gh release upload "$tag" "$setup" "$zip" --clobber
             gh release edit "$tag" --notes-file notes.md --draft=true
