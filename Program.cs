@@ -15,6 +15,7 @@ internal static class Program
     [STAThread]
     static void Main(string[] args)
     {
+        if (args.Contains("--selftest")) { Environment.ExitCode = SelfTest.Run(); return; }   // run by the build before every release
         // one instance only: a second start (e.g. from the start menu while autostart runs in the tray) shows the first window
         using var mutex = new Mutex(true, "GimboLocker.Instance", out bool first);
         // after an update the new EXE starts while the old one is still closing: wait for it instead of showing it
@@ -52,6 +53,7 @@ sealed class MainForm : Form
     const string OldTaskName = "Gimbo Locker";   // up to 1.1.4 one name for all accounts: the last one to switch autostart on won
     bool oldTaskMine;   // that shared task belongs to this account: only then take it over or delete it
     AppRelease? update;   // newer release found on GitHub
+    Task updateCheck = Task.CompletedTask;
     Button updateButton = null!;
     static CheckBox Option(string text) => new() { Text = text, AutoSize = true, ForeColor = Color.FromArgb(190, 205, 220), BackColor = Color.Transparent, Font = new Font("Segoe UI", 8) };
     readonly CheckBox autoLockCheck = Option("Beim Programmstart automatisch sperren");
@@ -273,21 +275,6 @@ sealed class MainForm : Form
     async Task StartupSequence()
     {
         // the task scheduler is the truth for autostart (it can be changed outside the program)
-#if DEBUG
-        // self-check: values reach PowerShell unchanged (umlauts and ’ were garbled by the old stdin handover)
-        const string probe = "Käse’1";
-        Debug.Assert((await RunPowerShell("'RESULT:' + (($env:GL_PW.ToCharArray() | % { [int]$_ }) -join ',')", ("GL_PW", probe))).Output
-            .Contains("RESULT:" + string.Join(",", probe.Select(c => (int)c))), "PowerShell-Übergabe verfälscht Zeichen");
-        // self-check: the update takes only a package signed with the Gimbo key for exactly this version
-        const string zip = "Gimbo-Locker-v9.9.9-Portable-win-x64.zip", sha = "301ccbf06636fbedc6fc471d684a54c0501c252c2ab2c17127b13a3fd33afe9d";
-        string Release(string tag, string hash, string sig) => JsonSerializer.Serialize(new { tag_name = tag, body = $"Text\n\n<!-- gimbo-signature\n{zip} {sig}\n-->", assets = new[] { new { name = zip, browser_download_url = "https://github.com/x/" + zip, digest = "sha256:" + hash } } });
-        const string good = "0JPjfQ8eQqg/Wuj9rcDgIkXnf6W0/9+Mpibd8b950PYdsHVDgBPS3Z62erVyAJEtSqlBlnwFw7g1cb3TlxmX9Q==";
-        Debug.Assert(AppUpdate.Parse(Release("v9.9.9", sha, good))!.Signed, "Update: gültige Signatur nicht erkannt");
-        Debug.Assert(!AppUpdate.Parse(Release("v9.9.9", sha.Replace('3', '4'), good))!.Signed, "Update: falsche Prüfsumme gilt als signiert");
-        Debug.Assert(!AppUpdate.Parse(Release("v9.9.9", sha, "AAAA" + good[4..]))!.Signed, "Update: falsche Signatur gilt als gültig");
-        Debug.Assert(!AppUpdate.Parse(Release("v10.0.0", sha, good))!.Signed, "Update: altes Paket gilt als neues");
-        Debug.Assert(!AppUpdate.Parse(Release("v9.9.9", sha, ""))!.Signed, "Update: fehlende Signatur gilt als gültig");
-#endif
         AppUpdate.CleanupOld(Exe);
         string schtasks = Path.Combine(Sys, "schtasks.exe");
         syncingAutostart = true;
@@ -306,13 +293,15 @@ sealed class MainForm : Form
             await SetAutostart(true);
             if (autostartCheck.Checked) { await RunProcess(schtasks, $"/Delete /TN \"{OldTaskName}\" /F"); oldTaskMine = false; }
         }
+        // check before the start lock: with "automatisch schließen" the window would be gone before the check
+        updateCheck = CheckForUpdate(false);
         await RefreshStatusesAsync();
         if (autoLockOnStart && managed.Count > 0)
         {
             Log("Automatische Startsperre aktiviert.");
             await LockAll(false);
         }
-        await CheckForUpdate(false);
+        await updateCheck;
     }
 
     async Task CheckForUpdate(bool manual)
@@ -321,6 +310,7 @@ sealed class MainForm : Form
         try
         {
             using var http = AppUpdate.CreateClient();
+            http.Timeout = TimeSpan.FromSeconds(30);   // only the check; the download keeps the long limit
             var release = await AppUpdate.CheckAsync(http);
             if (release is null || release.Version <= current)
             {
@@ -432,6 +422,8 @@ sealed class MainForm : Form
     async Task AutoCloseIfEnabled()
     {
         if (!autoClose) return;
+        await updateCheck;
+        if (update is not null) { Log("Automatisches Schließen ausgesetzt: Update bereit (oben rechts)."); return; }
         int seconds = autoCloseSeconds;
         Log($"Automatisches Schließen in {seconds} Sekunde(n) …");
         for (int remaining = seconds; remaining > 0; remaining--)
@@ -718,7 +710,7 @@ sealed class MainForm : Form
     }
 
     // the task XML names its account in <UserId> as "DOMAIN\name" or as the account's SID, depending on how it was created
-    static bool IsMine(string taskXml) =>
+    internal static bool IsMine(string taskXml) =>
         taskXml.Contains($"<UserId>{Environment.UserDomainName}\\{Environment.UserName}</UserId>", StringComparison.OrdinalIgnoreCase) ||
         taskXml.Contains($"<UserId>{WindowsIdentity.GetCurrent().User?.Value}</UserId>", StringComparison.OrdinalIgnoreCase);
 
@@ -764,13 +756,13 @@ sealed class MainForm : Form
         RefreshDrives();
     }
 
-    Task<(int ExitCode, string Output)> RunManageBde(string args) => RunProcess(Path.Combine(Sys, "manage-bde.exe"), args);
+    static Task<(int ExitCode, string Output)> RunManageBde(string args) => RunProcess(Path.Combine(Sys, "manage-bde.exe"), args);
 
     // the script goes in through stdin and values as environment variables, so passwords never show up in a command line
-    Task<(int ExitCode, string Output)> RunPowerShell(string script, params (string Name, string Value)[] env) =>
+    internal static Task<(int ExitCode, string Output)> RunPowerShell(string script, params (string Name, string Value)[] env) =>
         RunProcess(Path.Combine(Sys, @"WindowsPowerShell\v1.0\powershell.exe"), "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command -", script + "\nexit\n", env);
 
-    async Task<(int ExitCode, string Output)> RunProcess(string file, string args, string? input = null, params (string Name, string Value)[] env)
+    static async Task<(int ExitCode, string Output)> RunProcess(string file, string args, string? input = null, params (string Name, string Value)[] env)
     {
         return await Task.Run(() =>
         {
@@ -846,7 +838,7 @@ sealed class MainForm : Form
 
 sealed class RoundedPanel : Panel
 {
-    public int CornerRadius { get; set; } = 12;
+    [System.ComponentModel.DefaultValue(12)] public int CornerRadius { get; set; } = 12;
     protected override void OnResize(EventArgs e) { base.OnResize(e); Invalidate(); }
     protected override void OnPaintBackground(PaintEventArgs e)
     {
@@ -872,7 +864,7 @@ sealed class RoundedPanel : Panel
 
 sealed class RoundedButton : Button
 {
-    public int CornerRadius { get; set; } = 9;
+    [System.ComponentModel.DefaultValue(9)] public int CornerRadius { get; set; } = 9;
     public RoundedButton() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true); }
     protected override void OnResize(EventArgs e) { base.OnResize(e); Invalidate(); }
     protected override void OnPaint(PaintEventArgs e)
@@ -917,6 +909,47 @@ sealed class BrandMark : Control
         e.Graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
         e.Graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
         e.Graphics.DrawImage(Logo, ClientRectangle);
+    }
+}
+
+/// <summary>"GimboLocker.exe --selftest": checks what breaks silently (signature check, password handover, autostart owner); exit code 0 = all fine.</summary>
+static class SelfTest
+{
+    public static int Run()
+    {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        var failed = new List<string>();
+        int count = 0;
+        void Check(bool ok, string what) { count++; if (!ok) failed.Add(what); }
+
+        // values reach PowerShell unchanged (umlauts and ’ were garbled by the old stdin handover)
+        const string probe = "Käse’1";
+        var ps = MainForm.RunPowerShell("'RESULT:' + (($env:GL_PW.ToCharArray() | % { [int]$_ }) -join ',')", ("GL_PW", probe)).GetAwaiter().GetResult();
+        Check(ps.Output.Contains("RESULT:" + string.Join(",", probe.Select(c => (int)c))), "PowerShell-Übergabe verfälscht Zeichen: " + ps.Output.Trim());
+
+        // the update takes only a package signed with the Gimbo key for exactly this version
+        const string zip = "Gimbo-Locker-v9.9.9-Portable-win-x64.zip", sha = "301ccbf06636fbedc6fc471d684a54c0501c252c2ab2c17127b13a3fd33afe9d";
+        const string good = "0JPjfQ8eQqg/Wuj9rcDgIkXnf6W0/9+Mpibd8b950PYdsHVDgBPS3Z62erVyAJEtSqlBlnwFw7g1cb3TlxmX9Q==";
+        string Release(string tag, string hash, string sig) => JsonSerializer.Serialize(new { tag_name = tag, body = $"Text\n\n<!-- gimbo-signature\n{zip} {sig}\n-->", assets = new[] { new { name = zip, browser_download_url = "https://github.com/x/" + zip, digest = "sha256:" + hash } } });
+        Check(AppUpdate.Parse(Release("v9.9.9", sha, good))?.Signed == true, "Update: gültige Signatur nicht erkannt");
+        Check(AppUpdate.Parse(Release("v9.9.9", sha.Replace('3', '4'), good))?.Signed == false, "Update: falsche Prüfsumme gilt als signiert");
+        Check(AppUpdate.Parse(Release("v9.9.9", sha, "AAAA" + good[4..]))?.Signed == false, "Update: falsche Signatur gilt als gültig");
+        Check(AppUpdate.Parse(Release("v10.0.0", sha, good))?.Signed == false, "Update: altes Paket gilt als neues");
+        Check(AppUpdate.Parse(Release("v9.9.9", sha, ""))?.Signed == false, "Update: fehlende Signatur gilt als gültig");
+        Check(AppUpdate.ParseVersion("1.2.2+0a1b2c") == new Version(1, 2, 2), "Update: Programmversion falsch gelesen");
+
+        // an old autostart task is taken over or deleted only if it belongs to this account
+        string TaskXml(string user) => $"<Principals><Principal id=\"Author\"><UserId>{user}</UserId></Principal></Principals>";
+        string me = $"{Environment.UserDomainName}\\{Environment.UserName}";
+        Check(MainForm.IsMine(TaskXml(me)), "Autostart: eigenes Konto (Name) nicht erkannt");
+        Check(MainForm.IsMine(TaskXml(me.ToUpperInvariant())), "Autostart: Groß-/Kleinschreibung trennt das eigene Konto");
+        Check(WindowsIdentity.GetCurrent().User?.Value is not { } sid || MainForm.IsMine(TaskXml(sid)), "Autostart: eigene SID nicht erkannt");
+        Check(!MainForm.IsMine(TaskXml(me + "2")), "Autostart: fremdes Konto gilt als eigenes");
+        Check(!MainForm.IsMine(TaskXml("S-1-5-18")), "Autostart: SYSTEM gilt als eigenes Konto");
+
+        foreach (var f in failed) Console.Error.WriteLine("FEHLER: " + f);
+        Console.WriteLine(failed.Count == 0 ? $"Selbsttest bestanden ({count} Prüfungen)." : $"Selbsttest: {failed.Count} von {count} Prüfungen fehlgeschlagen.");
+        return failed.Count == 0 ? 0 : 1;
     }
 }
 

@@ -86,7 +86,7 @@ the autostart task.
 dotnet publish GimboLocker.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
-Needs the .NET 8 SDK (or run `BUILD-EXE.bat`). Result: `publish\GimboLocker.exe`, a single EXE with .NET built in.
+Needs the .NET 10 SDK (or run `BUILD-EXE.bat`). Result: `publish\GimboLocker.exe`, a single EXE with .NET built in.
 The setup is built with [Inno Setup 6](https://jrsoftware.org/isinfo.php): `ISCC /DAppVersion=X.Y.Z GimboLocker.iss`. Releases are built by the GitHub workflow.
 
 ---

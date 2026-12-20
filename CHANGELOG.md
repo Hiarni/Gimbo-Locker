@@ -12,6 +12,23 @@
 
 </div>
 
+## 1.2.2
+
+- Läuft jetzt auf .NET 10: Die eingebaute .NET-Laufzeit bekommt wieder Sicherheitsupdates (.NET 8 wird seit November 2026 nicht mehr gepflegt). Die Programmdatei ist dazu fast 20 MB kleiner
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Updates-14B8A6?style=flat-square" alt="Updates"></picture> | Mit „Beim Programmstart automatisch sperren“ und „Nach Abschluss automatisch schließen“ kommt ein Update jetzt an: Die Prüfung läuft schon während der Sperre, und bei einem Update bleibt das Fenster offen |
+| <picture><img src="https://img.shields.io/badge/Updates-14B8A6?style=flat-square" alt="Updates"></picture> | „Nach Updates suchen“ meldet sich bei hängender Verbindung nach spätestens 30 Sekunden statt bis zu 15 Minuten nichts zu zeigen |
+| <picture><img src="https://img.shields.io/badge/Sicherheit-EF4444?style=flat-square" alt="Sicherheit"></picture> | Jedes Release prüft sich vor der Veröffentlichung selbst (Signaturprüfung, Kennwort-Übergabe, Autostart-Konto), und der Bau nutzt nur fest angeheftete Bausteine |
+
+</details>
+
 ## 1.2.1
 
 - Neues App-Icon ohne das kleine G: nur das Schloss auf der Stahl-Kachel, auch im Setup

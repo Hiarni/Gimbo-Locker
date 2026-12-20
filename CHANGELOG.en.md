@@ -12,6 +12,23 @@
 
 </div>
 
+## 1.2.2
+
+- Runs on .NET 10: the built-in .NET runtime gets security updates again (.NET 8 is no longer maintained since November 2026). The program file is also almost 20 MB smaller
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Updates-14B8A6?style=flat-square" alt="Updates"></picture> | With **Beim Programmstart automatisch sperren** and **Nach Abschluss automatisch schließen** (lock at start, close when done), an update now gets through: the check runs during the lock, and with an update the window stays open |
+| <picture><img src="https://img.shields.io/badge/Updates-14B8A6?style=flat-square" alt="Updates"></picture> | **Nach Updates suchen** (check for updates) reports back after 30 seconds at most on a stalled connection instead of showing nothing for up to 15 minutes |
+| <picture><img src="https://img.shields.io/badge/Security-EF4444?style=flat-square" alt="Security"></picture> | Every release tests itself before it is published (signature check, password handover, autostart account), and the build only uses pinned components |
+
+</details>
+
 ## 1.2.1
 
 - New app icon without the small G: just the padlock on the steel tile, in the setup too

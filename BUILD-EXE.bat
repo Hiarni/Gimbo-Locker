@@ -6,9 +6,9 @@ echo   GIMBO LOCKER - EXE BUILDER
 echo ==========================================
 where dotnet >nul 2>&1
 if errorlevel 1 (
-  echo .NET 8 SDK wurde nicht gefunden.
-  echo Bitte .NET 8 SDK fuer Windows installieren:
-  echo https://dotnet.microsoft.com/download/dotnet/8.0
+  echo .NET 10 SDK wurde nicht gefunden.
+  echo Bitte .NET 10 SDK fuer Windows installieren:
+  echo https://dotnet.microsoft.com/download/dotnet/10.0
   pause
   exit /b 1
 )

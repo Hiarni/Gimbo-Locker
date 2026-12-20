@@ -89,7 +89,7 @@ stehen, entfernt aber die Autostart-Aufgabe.
 dotnet publish GimboLocker.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
-Benötigt das .NET 8 SDK (oder `BUILD-EXE.bat` starten). Ergebnis: `publish\GimboLocker.exe`, eine einzelne EXE mit eingebautem .NET.
+Benötigt das .NET 10 SDK (oder `BUILD-EXE.bat` starten). Ergebnis: `publish\GimboLocker.exe`, eine einzelne EXE mit eingebautem .NET.
 Das Setup entsteht mit [Inno Setup 6](https://jrsoftware.org/isinfo.php): `ISCC /DAppVersion=X.Y.Z GimboLocker.iss`. Releases baut der Workflow auf GitHub.
 
 ---
