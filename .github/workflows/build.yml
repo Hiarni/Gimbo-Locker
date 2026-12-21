@@ -42,12 +42,16 @@ jobs:
           if ($test.ExitCode -ne 0) { throw "selftest failed ($($test.ExitCode))" }
           Copy-Item LICENSE publish\LICENSE.txt
           Compress-Archive -Path publish\GimboLocker.exe, publish\LICENSE.txt -DestinationPath "Gimbo-Locker-v$version-Portable-win-x64.zip" -CompressionLevel Optimal
-          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $iscc) {
-            choco install innosetup --version 6.5.4 --no-progress -y | Out-Null
-            $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          function Find-Iscc { @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+          # the runner image ships its own Inno Setup; ISCC.exe reports no version, so ask Chocolatey
+          function Inno-Version { (choco list innosetup --exact --limit-output) -replace '^innosetup\|', '' }
+          if (-not (Find-Iscc) -or (Inno-Version) -ne '6.7.1') {
+            choco install innosetup --version 6.7.1 --allow-downgrade --force --no-progress -y | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup 6.7.1 install failed ($LASTEXITCODE)" }
           }
+          $iscc = Find-Iscc
           if (-not $iscc) { throw 'Inno Setup (ISCC.exe) not found' }
+          if ((Inno-Version) -ne '6.7.1') { throw "Inno Setup $(Inno-Version) instead of 6.7.1" }
           & $iscc "/DAppVersion=$version" GimboLocker.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
           Get-Item "Gimbo-Locker-Setup-v$version.exe", "Gimbo-Locker-v$version-Portable-win-x64.zip" | Format-Table Name, Length
