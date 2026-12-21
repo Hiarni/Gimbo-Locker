@@ -72,6 +72,7 @@ sealed class MainForm : Form
     readonly TextBox logBox = new();
     readonly List<string> managed = new();
     readonly Dictionary<string, string> states = new();
+    HashSet<string> lockedLetters = new();   // locked BitLocker drives: Windows reports them as not ready
     bool busy;
     const int BaseWindowHeight = 634; // window height without drives; grows per drive up to three
     const int PerVolumeGrowth = 78;
@@ -444,11 +445,12 @@ sealed class MainForm : Form
     {
         var selected = drivePicker.SelectedItem?.ToString();
         drivePicker.Items.Clear();
-        foreach (var d in DriveInfo.GetDrives().Where(d => d.IsReady))
+        foreach (var d in DriveInfo.GetDrives())
         {
             string key = d.Name.TrimEnd('\\').ToUpperInvariant();
-            if (!managed.Contains(key))
-                drivePicker.Items.Add($"{key}  —  {SafeDriveLabel(d)}");
+            bool locked = lockedLetters.Contains(key);
+            if (!managed.Contains(key) && (locked || d.IsReady))
+                drivePicker.Items.Add($"{key}  —  {(locked ? "Gesperrt" : SafeDriveLabel(d))}");
         }
         if (drivePicker.Items.Count > 0) drivePicker.SelectedIndex = 0;
     }
@@ -490,6 +492,7 @@ sealed class MainForm : Form
             states.Clear();
             foreach (var d in managed) states[d] = found.GetValueOrDefault(d, "Unbekannt");
             RenderVolumes();
+            RefreshDrives();
         }
         finally { busy = false; }
     }
@@ -501,6 +504,7 @@ sealed class MainForm : Form
             "Where-Object DriveLetter | ForEach-Object { 'STATE:' + $_.DriveLetter + '=' + (Invoke-CimMethod -InputObject $_ -MethodName GetLockStatus).LockStatus }");
         var found = Regex.Matches(result.Output, @"STATE:([A-Z]:)=(\d)").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value == "1" ? "Gesperrt" : "Entsperrt");
         if (found.Count == 0 && managed.Count > 0) Log("FEHLER: BitLocker-Status nicht lesbar. " + TrimOutput(result.Output));
+        lockedLetters = found.Where(x => x.Value == "Gesperrt").Select(x => x.Key).ToHashSet();
         return found;
     }
 
