@@ -427,8 +427,16 @@ sealed class MainForm : Form
         Log($"Automatisches Schließen in {seconds} Sekunde(n) …");
         for (int remaining = seconds; remaining > 0; remaining--)
         {
-            SetStatus($"SCHLIESST IN {remaining}S", green);
+            string countdown = $"SCHLIESST IN {remaining}S";
+            SetStatus(countdown, green);
             await Task.Delay(1000);
+            // a new action (e.g. a password prompt) must not be closed away
+            if (busy)
+            {
+                if (statusLabel.Text.EndsWith(countdown)) SetStatus("BEREIT", green);
+                Log("Automatisches Schließen abgebrochen: eine neue Aktion läuft.");
+                return;
+            }
         }
         Close();
         if (!IsDisposed) SetStatus("BEREIT", green);   // with "in den Infobereich" the window only hides
