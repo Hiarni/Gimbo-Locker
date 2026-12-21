@@ -34,6 +34,9 @@ jobs:
           $version = ([xml](Get-Content GimboLocker.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
           dotnet publish GimboLocker.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
           if ($LASTEXITCODE -ne 0) { throw "publish failed" }
+          # portable means one EXE: ZIP and setup ship only GimboLocker.exe
+          $extra = Get-ChildItem publish -File | Where-Object { $_.Name -ne 'GimboLocker.exe' -and $_.Extension -ne '.pdb' }
+          if ($extra) { throw "publish has more than the EXE: $($extra.Name -join ', ')" }
           $product = (Get-Item publish\GimboLocker.exe).VersionInfo.ProductVersion
           if ($product -notlike "$version*") { throw "exe reports $product, csproj $version" }
           # no release if the self-test of the published EXE fails
