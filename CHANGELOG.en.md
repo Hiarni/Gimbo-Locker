@@ -12,6 +12,22 @@
 
 </div>
 
+## 1.2.3
+
+- Locked BitLocker drives appear in the list and can be added and unlocked right away
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-en-2.svg" alt="2 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Window-8B5CF6?style=flat-square" alt="Window"></picture> | Automatic closing stops when a new action starts meanwhile, such as the password prompt |
+| <picture><img src="https://img.shields.io/badge/Setup-10B981?style=flat-square" alt="Setup"></picture> | The setup is always built with the same Inno Setup version |
+
+</details>
+
 ## 1.2.2
 
 - Runs on .NET 10 and so gets security updates again; the program file is almost 20 MB smaller

@@ -12,6 +12,22 @@
 
 </div>
 
+## 1.2.3
+
+- Gesperrte BitLocker-Laufwerke erscheinen in der Auswahl und lassen sich hinzufügen und gleich entsperren
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-de-2.svg" alt="2 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Fenster-8B5CF6?style=flat-square" alt="Fenster"></picture> | Automatisches Schließen bricht ab, wenn währenddessen eine neue Aktion startet, etwa die Kennworteingabe |
+| <picture><img src="https://img.shields.io/badge/Setup-10B981?style=flat-square" alt="Setup"></picture> | Das Setup wird immer mit derselben Inno-Setup-Version gebaut |
+
+</details>
+
 ## 1.2.2
 
 - Läuft auf .NET 10 und bekommt damit wieder Sicherheitsupdates; die Programmdatei ist fast 20 MB kleiner

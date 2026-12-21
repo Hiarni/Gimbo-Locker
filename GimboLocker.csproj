@@ -8,7 +8,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>assets\gimbo-locker.ico</ApplicationIcon>
     <RootNamespace>GimboLocker</RootNamespace>
-    <Version>1.2.2</Version>
+    <Version>1.2.3</Version>
     <Product>Gimbo Locker</Product>
     <Company>Hiarni</Company>
     <Copyright>© 2026 Hiarni</Copyright>
