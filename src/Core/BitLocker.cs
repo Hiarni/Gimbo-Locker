@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace GimboLocker;
@@ -40,11 +42,13 @@ public sealed class BitLockerDrives : IDrives
             "if ($v) { 'RESULT:' + (Invoke-CimMethod -InputObject $v -MethodName UnlockWithPassphrase -Arguments @{ PassPhrase = $env:GL_PW }).ReturnValue } else { 'RESULT:no-volume' }",
             ("GL_PW", password));
         var m = Regex.Match(result.Output, @"RESULT:(\S+)");
-        return (m.Success ? m.Groups[1].Value : "?") switch
+        if (!m.Success) return L.T("Entsperren fehlgeschlagen. ", "Unlocking failed. ") + Shell.Trim(result.Output);
+        return m.Groups[1].Value switch
         {
             "0" => null,
             "2150694951" => L.T("Kennwort falsch. Bitte erneut eingeben.", "Wrong password. Please try again."),   // 0x80310027 FVE_E_FAILED_AUTHENTICATION
             "2150694963" => L.T("Dieses Laufwerk hat keinen Kennwortschutz.", "This drive has no password protection."),        // 0x80310033 FVE_E_PROTECTOR_NOT_FOUND
+            "no-volume" => L.T("Das Laufwerk ist nicht angeschlossen.", "The drive is not connected."),
             var code => L.T($"Entsperren fehlgeschlagen (Code {code}).", $"Unlocking failed (code {code})."),
         };
     }
@@ -76,22 +80,40 @@ public static class Shell
     /// <summary>Full paths: a same-named EXE next to the app must never run as admin.</summary>
     public static string System(string file) => Path.Combine(Environment.SystemDirectory, file);
 
+    /// <summary>A hanging program (WMI, a broken disk) must not block everything for ever.</summary>
+    internal static int TimeoutMs = 120_000;
+
+    // Windows programs write in the OEM code page; without a console .NET would guess another one
+    static readonly Encoding Oem = OemEncoding();
+    static Encoding OemEncoding()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        return Encoding.GetEncoding((int)GetOEMCP());
+    }
+    [DllImport("kernel32.dll")] static extern uint GetOEMCP();
+
+    // only the modules of Windows: PowerShell looks into the user's folder first, and anyone can write there without administrator rights
+    const string Modules = "$env:PSModulePath = \"$PSHOME\\Modules\"\n";
+
     // the script goes in through stdin and values as environment variables, so passwords never show up in a command line
     public static Task<(int ExitCode, string Output)> PowerShell(string script, params (string Name, string Value)[] env) =>
-        Run(System(@"WindowsPowerShell\v1.0\powershell.exe"), "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command -", script + "\nexit\n", env);
+        Run(System(@"WindowsPowerShell\v1.0\powershell.exe"), "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command -", Modules + script + "\nexit\n", env);
 
     public static Task<(int ExitCode, string Output)> Run(string file, string args, string? input = null, params (string Name, string Value)[] env) => Task.Run(() =>
     {
         try
         {
-            var psi = new ProcessStartInfo(file, args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = input != null, CreateNoWindow = true };
+            var psi = new ProcessStartInfo(file, args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = input != null, StandardOutputEncoding = Oem, StandardErrorEncoding = Oem, CreateNoWindow = true };
             foreach (var (name, value) in env) psi.Environment[name] = value;
             using var p = Process.Start(psi)!;
-            var stderr = p.StandardError.ReadToEndAsync();   // both at once: a full pipe would block the program
+            var (stdout, stderr) = (p.StandardOutput.ReadToEndAsync(), p.StandardError.ReadToEndAsync());   // both at once: a full pipe would block the program
             if (input != null) { p.StandardInput.Write(input); p.StandardInput.Close(); }
-            string stdout = p.StandardOutput.ReadToEnd();
-            p.WaitForExit();
-            return (p.ExitCode, stdout + Environment.NewLine + stderr.Result);
+            if (!p.WaitForExit(TimeoutMs))
+            {
+                p.Kill(true);
+                return (-1, L.T("Windows hat nicht rechtzeitig geantwortet.", "Windows did not answer in time."));
+            }
+            return (p.ExitCode, stdout.Result + Environment.NewLine + stderr.Result);
         }
         catch (Exception ex) { return (-1, ex.Message); }
     });
