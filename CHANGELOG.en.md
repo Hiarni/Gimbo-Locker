@@ -24,7 +24,7 @@
 - The window can be maximised and remembers its size and position
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-en-5.svg" alt="5 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-en-12.svg" alt="12 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -33,8 +33,15 @@
 | <picture><img src="https://img.shields.io/badge/Drives-0EA5E9?style=flat-square" alt="Drives"></picture> | The choice under “Add a drive” stays after a refresh |
 | <picture><img src="https://img.shields.io/badge/Drives-0EA5E9?style=flat-square" alt="Drives"></picture> | A drive without password protection gets its own message when unlocking instead of just a number |
 | <picture><img src="https://img.shields.io/badge/Drives-0EA5E9?style=flat-square" alt="Drives"></picture> | Right after the start, “Lock all” and “Unlock all” wait for the checked status |
+| <picture><img src="https://img.shields.io/badge/Drives-0EA5E9?style=flat-square" alt="Drives"></picture> | “Lock all” checks the status first and also catches drives unlocked outside the program |
+| <picture><img src="https://img.shields.io/badge/Drives-0EA5E9?style=flat-square" alt="Drives"></picture> | An unplugged drive no longer counts as a failure when locking |
+| <picture><img src="https://img.shields.io/badge/Drives-0EA5E9?style=flat-square" alt="Drives"></picture> | If Windows does not answer, waiting ends after two minutes with a message |
 | <picture><img src="https://img.shields.io/badge/Window-8B5CF6?style=flat-square" alt="Window"></picture> | Automatic closing also stops while only a question is open |
+| <picture><img src="https://img.shields.io/badge/Autostart-F59E0B?style=flat-square" alt="Autostart"></picture> | If setting it up fails, the log has the reason instead of a success message |
+| <picture><img src="https://img.shields.io/badge/Settings-10B981?style=flat-square" alt="Settings"></picture> | A damaged settings or drive file is kept as a copy |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | If the new portable version does not start, the old one comes back |
 | <picture><img src="https://img.shields.io/badge/Security-EF4444?style=flat-square" alt="Security"></picture> | The installed version updates through the signed setup; all its program files are in the protected program folder |
+| <picture><img src="https://img.shields.io/badge/Security-EF4444?style=flat-square" alt="Security"></picture> | PowerShell loads only the modules of Windows, so another program can no longer gain administrator rights that way |
 
 </details>
 

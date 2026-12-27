@@ -24,7 +24,7 @@
 - Das Fenster lässt sich maximieren und merkt sich Größe und Lage
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-de-5.svg" alt="5 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-de-12.svg" alt="12 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -33,8 +33,15 @@
 | <picture><img src="https://img.shields.io/badge/Laufwerke-0EA5E9?style=flat-square" alt="Laufwerke"></picture> | Die Auswahl unter „Laufwerk hinzufügen“ bleibt nach dem Aktualisieren stehen |
 | <picture><img src="https://img.shields.io/badge/Laufwerke-0EA5E9?style=flat-square" alt="Laufwerke"></picture> | Ein Laufwerk ohne Kennwortschutz bekommt beim Entsperren eine eigene Meldung statt nur einer Nummer |
 | <picture><img src="https://img.shields.io/badge/Laufwerke-0EA5E9?style=flat-square" alt="Laufwerke"></picture> | Gleich nach dem Start warten „Alle sperren“ und „Alle entsperren“ auf den geprüften Status |
+| <picture><img src="https://img.shields.io/badge/Laufwerke-0EA5E9?style=flat-square" alt="Laufwerke"></picture> | „Alle sperren“ prüft vorher den Status und erwischt auch Laufwerke, die außerhalb des Programms entsperrt wurden |
+| <picture><img src="https://img.shields.io/badge/Laufwerke-0EA5E9?style=flat-square" alt="Laufwerke"></picture> | Ein abgezogenes Laufwerk gilt beim Sperren nicht mehr als Fehler |
+| <picture><img src="https://img.shields.io/badge/Laufwerke-0EA5E9?style=flat-square" alt="Laufwerke"></picture> | Antwortet Windows nicht, endet das Warten nach zwei Minuten mit einer Meldung |
 | <picture><img src="https://img.shields.io/badge/Fenster-8B5CF6?style=flat-square" alt="Fenster"></picture> | Automatisches Schließen bricht auch ab, wenn nur eine Rückfrage offen ist |
+| <picture><img src="https://img.shields.io/badge/Autostart-F59E0B?style=flat-square" alt="Autostart"></picture> | Scheitert das Einrichten, steht der Grund im Protokoll statt einer Erfolgsmeldung |
+| <picture><img src="https://img.shields.io/badge/Einstellungen-10B981?style=flat-square" alt="Einstellungen"></picture> | Eine beschädigte Einstellungs- oder Laufwerksdatei bleibt als Kopie erhalten |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Startet die neue portable Version nicht, kommt die alte zurück |
 | <picture><img src="https://img.shields.io/badge/Sicherheit-EF4444?style=flat-square" alt="Sicherheit"></picture> | Die installierte Version aktualisiert sich über das signierte Setup; ihre Programmdateien liegen alle im geschützten Programmordner |
+| <picture><img src="https://img.shields.io/badge/Sicherheit-EF4444?style=flat-square" alt="Sicherheit"></picture> | PowerShell lädt nur noch Module von Windows; ein fremdes Programm kann sich darüber keine Adminrechte mehr verschaffen |
 
 </details>
 
