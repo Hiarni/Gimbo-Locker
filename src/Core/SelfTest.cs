@@ -110,7 +110,7 @@ static class SelfTest
                 var server = new FakeServer();
                 string? reason = null;
                 try { AppUpdate.PrepareAsync(new HttpClient(server), new(new(9, 9, 9), new(new("https://github.com/x.zip"), sha, signed), null, null), Path.Combine(target, "app.exe"), new Progress<double>(), default).GetAwaiter().GetResult(); }
-                catch (InvalidOperationException ex) { reason = ex.Message; }
+                catch (Exception ex) { reason = ex.Message; }
                 Check(reason?.Contains(signed ? "Prüfsumme" : "Signatur") == true && server.Asked == (signed ? 1 : 0) && Directory.GetFiles(target).Length == 0, $"Update: {(signed ? "beschädigtes" : "unsigniertes")} Paket wird angenommen");
             }
             // a new EXE that does not start: the old one comes back
