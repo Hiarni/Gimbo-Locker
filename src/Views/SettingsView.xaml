@@ -6,7 +6,7 @@
     xmlns:local="clr-namespace:GimboLocker"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <ScrollViewer c:Wheel.ScrollPage="True" Focusable="False" VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="{StaticResource PageNarrow}" Margin="40,12,40,48">
+        <StackPanel RenderOptions.ClearTypeHint="Enabled" MaxWidth="{StaticResource PageNarrow}" Margin="40,12,40,48">
             <TextBlock Style="{StaticResource Caps}" Text="GIMBO LOCKER" />
             <TextBlock Margin="0,0,0,18" Style="{StaticResource PageTitle}" Text="{local:T 'Einstellungen', 'Settings'}" />
             <Grid Margin="0,0,0,8">

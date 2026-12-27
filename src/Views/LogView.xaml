@@ -6,7 +6,7 @@
     xmlns:local="clr-namespace:GimboLocker"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <ScrollViewer c:Wheel.ScrollPage="True" Focusable="False" VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="{StaticResource PageMedium}" Margin="40,12,40,48">
+        <StackPanel RenderOptions.ClearTypeHint="Enabled" MaxWidth="{StaticResource PageMedium}" Margin="40,12,40,48">
             <DockPanel Margin="0,0,0,18">
                 <StackPanel Margin="16,0,0,0" VerticalAlignment="Bottom" DockPanel.Dock="Right" Orientation="Horizontal">
                     <c:IconButton Click="Copy_Click" Content="{local:T 'Kopieren', 'Copy'}" Style="{StaticResource Ghost}" Symbol="Copy24" />

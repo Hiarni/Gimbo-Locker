@@ -6,7 +6,7 @@
     xmlns:local="clr-namespace:GimboLocker"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <ScrollViewer c:Wheel.ScrollPage="True" Focusable="False" VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="{StaticResource PageMedium}" Margin="40,4,40,40">
+        <StackPanel RenderOptions.ClearTypeHint="Enabled" MaxWidth="{StaticResource PageMedium}" Margin="40,4,40,40">
             <Grid Margin="0,4,0,24">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />

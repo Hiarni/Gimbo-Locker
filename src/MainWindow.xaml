@@ -24,7 +24,8 @@
         <WindowChrome CaptionHeight="52" CornerRadius="0" GlassFrameThickness="0,0,0,1" ResizeBorderThickness="6" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
 
-    <Grid x:Name="Root" Background="{StaticResource Bg0}">
+    <!-- the own window frame makes WPF fall back to grey smoothing (pixelated at 100 % scaling); everything here is opaque. A ScrollViewer ends the hint, so each page sets it again -->
+    <Grid x:Name="Root" RenderOptions.ClearTypeHint="Enabled" Background="{StaticResource Bg0}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />

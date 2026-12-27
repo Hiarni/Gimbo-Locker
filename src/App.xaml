@@ -50,19 +50,26 @@
             <system:Double xmlns:system="clr-namespace:System;assembly=mscorlib" x:Key="PageNarrow">1000</system:Double>
             <system:Double xmlns:system="clr-namespace:System;assembly=mscorlib" x:Key="PageMedium">1480</system:Double>
 
+            <!-- large text: at 100 % scaling only this mode smooths the curves vertically too; small text stays sharper with the mode of the window -->
             <Style x:Key="Display" TargetType="TextBlock">
+                <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+                <Setter Property="TextOptions.TextHintingMode" Value="Animated" />
                 <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="FontSize" Value="56" />
                 <Setter Property="Foreground" Value="{StaticResource Text1}" />
             </Style>
             <Style x:Key="Num" TargetType="TextBlock">
+                <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+                <Setter Property="TextOptions.TextHintingMode" Value="Animated" />
                 <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="FontSize" Value="26" />
                 <Setter Property="Foreground" Value="{StaticResource Text1}" />
             </Style>
             <Style x:Key="H1" TargetType="TextBlock">
+                <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+                <Setter Property="TextOptions.TextHintingMode" Value="Animated" />
                 <Setter Property="FontFamily" Value="{StaticResource HeadFont}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="FontSize" Value="28" />
