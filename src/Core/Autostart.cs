@@ -9,6 +9,10 @@ public sealed class Autostart(string exe)
     const string OldTaskName = "Gimbo Locker";   // former task shared by all accounts (they overwrote each other)
     bool oldTaskMine;   // only a shared task of this account is taken over or deleted
 
+    // replaced together by the self-test, which must never touch a real task
+    internal Func<string, Task<(int ExitCode, string Output)>> Schtasks = args => Shell.Run(Shell.System("schtasks.exe"), args);
+    internal Func<string, (string, string)[], Task<(int ExitCode, string Output)>> PowerShell = Shell.PowerShell;
+
     // a folder like Downloads is writable without admin rights: whoever swaps the EXE there would start as admin at every sign-in
     public bool Allowed => exe.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + "\\", StringComparison.OrdinalIgnoreCase);
 
@@ -22,16 +26,16 @@ public sealed class Autostart(string exe)
         if (!Allowed) return on;   // only the installed program changes anything here, never the self-test or a portable EXE
         if (task.ExitCode != 0 && (!on || await Set(true) is not null)) return on;
         // also when a former takeover ended between the two steps
-        oldTaskMine = (await Shell.Run(Shell.System("schtasks.exe"), $"/Delete /TN \"{OldTaskName}\" /F")).ExitCode != 0;
+        oldTaskMine = (await Schtasks($"/Delete /TN \"{OldTaskName}\" /F")).ExitCode != 0;
         return on;
     }
 
-    static Task<(int ExitCode, string Output)> Query(string name) => Shell.Run(Shell.System("schtasks.exe"), $"/Query /TN \"{name}\" /XML");
+    Task<(int ExitCode, string Output)> Query(string name) => Schtasks($"/Query /TN \"{name}\" /XML");
 
     /// <summary>null = done, otherwise the reason. The task stores the EXE path.</summary>
     public async Task<string?> Set(bool on)
     {
-        var result = await Shell.PowerShell(Script(on, oldTaskMine), ("GL_EXE", exe), ("GL_TASK", TaskName));
+        var result = await PowerShell(Script(on, oldTaskMine), [("GL_EXE", exe), ("GL_TASK", TaskName)]);
         return result.Output.Contains("RESULT:ok") ? null : Shell.Trim(result.Output);
     }
 

@@ -71,6 +71,17 @@ static class SelfTest
         Check(new Autostart(programs + @"\Gimbo Locker\GimboLocker.exe").Allowed && !new Autostart(programs + @"Fake\GimboLocker.exe").Allowed && !new Autostart(@"C:\Users\x\Downloads\GimboLocker.exe").Allowed, "Autostart: Ordner falsch beurteilt");
         Check(new[] { Autostart.Script(true, false), Autostart.Script(false, true) }.All(s => s.StartsWith("try { $ErrorActionPreference = 'Stop'; ") && s.Contains("; 'RESULT:ok' } catch {")), "Autostart: Skript meldet Fehler nicht");
 
+        // the shared task goes only after the new one is there, and only if it is ours; "off" then removes what is left of it
+        string installed = programs + @"\Gimbo Locker\GimboLocker.exe", ours = TaskXml(me), off = "<Enabled>false</Enabled>";
+        Check(TakeOver(installed, null, ours) == "an, Set, Delete | aus", "Autostart: alte Aufgabe wird nicht übernommen");
+        Check(TakeOver(installed, ours, ours) == "an, Delete | aus", "Autostart: alte Aufgabe bleibt neben der neuen stehen");
+        Check(TakeOver(installed, ours + off, ours) == "aus, Delete | aus", "Autostart: ausgeschaltete neue Aufgabe zählt nicht");
+        Check(TakeOver(installed, ours, ours, deleted: false) == "an, Delete | aus samt alter", "Autostart: nicht gelöschte alte Aufgabe wird vergessen");
+        Check(TakeOver(installed, null, ours, created: false) == "an, Set | aus samt alter", "Autostart: alte Aufgabe wird ohne Ersatz gelöscht");
+        Check(TakeOver(installed, null, ours + off) == "aus | aus samt alter", "Autostart: ausgeschaltete alte Aufgabe wird übernommen");
+        Check(TakeOver(installed, null, TaskXml("S-1-5-18")) == "aus | aus", "Autostart: fremde alte Aufgabe wird angefasst");
+        Check(TakeOver(@"C:\Users\x\Downloads\GimboLocker.exe", null, ours) == "an | aus samt alter", "Autostart: portable EXE ändert Aufgaben");
+
         // both changelogs are inside and start with this version
         foreach (var language in new[] { UiLanguage.German, UiLanguage.English })
         {
@@ -130,6 +141,33 @@ static class SelfTest
         foreach (var f in failed) Console.Error.WriteLine("FEHLER: " + f);
         Console.WriteLine(failed.Count == 0 ? $"Selbsttest bestanden ({count} Prüfungen)." : $"Selbsttest: {failed.Count} von {count} Prüfungen fehlgeschlagen.");
         return failed.Count == 0 ? 0 : 1;
+    }
+
+    /// <summary>What Autostart.Read reports and does with made-up tasks (null = missing), then what switching off removes.</summary>
+    static string TakeOver(string exe, string? task, string? old, bool created = true, bool deleted = true)
+    {
+        var steps = new List<string>();
+        var autostart = new Autostart(exe)
+        {
+            Schtasks = args =>
+            {
+                bool delete = args.StartsWith("/Delete");
+                if (delete) steps.Add(args == "/Delete /TN \"Gimbo Locker\" /F" ? "Delete" : args);
+                var xml = args.Contains("\"Gimbo Locker\"") ? old : task;
+                return Task.FromResult((delete ? (deleted ? 0 : 1) : xml is null ? 1 : 0, xml ?? ""));
+            },
+            PowerShell = (script, _) =>
+            {
+                bool on = script.Contains("Register-ScheduledTask -TaskName");
+                steps.Add(on ? "Set" : script.Contains("'Gimbo Locker'") ? "aus samt alter" : "aus");
+                return Task.FromResult((0, created || !on ? "RESULT:ok" : "Zugriff verweigert"));
+            }
+        };
+        string read = autostart.Read().GetAwaiter().GetResult() ? "an" : "aus";
+        string done = string.Join(", ", steps.Prepend(read));
+        steps.Clear();
+        autostart.Set(false).GetAwaiter().GetResult();
+        return $"{done} | {steps.Single()}";
     }
 
     /// <summary>Lock, unlock and close with made-up drives and answers.</summary>
