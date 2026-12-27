@@ -1,0 +1,136 @@
+<UserControl
+    x:Class="GimboLocker.Views.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="clr-namespace:GimboLocker.Controls"
+    xmlns:local="clr-namespace:GimboLocker"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <ScrollViewer c:Wheel.ScrollPage="True" Focusable="False" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="{StaticResource PageNarrow}" Margin="40,12,40,48">
+            <TextBlock Style="{StaticResource Caps}" Text="GIMBO LOCKER" />
+            <TextBlock Margin="0,0,0,18" Style="{StaticResource PageTitle}" Text="{local:T 'Einstellungen', 'Settings'}" />
+            <Grid Margin="0,0,0,8">
+                <Border Height="1" VerticalAlignment="Bottom" Background="{StaticResource Stroke}" />
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Content="{local:T 'Allgemein', 'General'}" GroupName="tabs" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=general}" Style="{StaticResource PageTab}" />
+                    <RadioButton Content="{local:T 'Sperren', 'Locking'}" GroupName="tabs" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=lock}" Style="{StaticResource PageTab}" />
+                    <RadioButton Content="Update" GroupName="tabs" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=update}" Style="{StaticResource PageTab}" />
+                    <RadioButton Content="{local:T 'Über', 'About'}" GroupName="tabs" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=about}" Style="{StaticResource PageTab}" />
+                </StackPanel>
+            </Grid>
+
+            <StackPanel Visibility="{Binding Tab, Converter={StaticResource EqVis}, ConverterParameter=general}">
+                <TextBlock Style="{StaticResource GroupTitle}" Text="{local:T 'Start', 'Start'}" />
+                <c:SettingGroup>
+                    <c:SettingCard Description="{local:T 'Mit Administratorrechten über die Aufgabenplanung, ohne Rückfrage von Windows. Nur mit der installierten Version (Setup).', 'With administrator rights through the Task Scheduler, without a prompt from Windows. Installed version (setup) only.'}" Header="{local:T 'Mit Windows starten', 'Start with Windows'}" Icon="Power24">
+                        <ui:ToggleSwitch IsChecked="{Binding AutostartOn}" />
+                    </c:SettingCard>
+                    <c:SettingCard Description="{local:T 'Das Fenster bleibt zu, das Symbol im Infobereich ist da', 'The window stays closed, the icon is in the notification area'}" Header="{local:T 'Minimiert starten', 'Start minimised'}" Icon="ArrowMinimize24">
+                        <ui:ToggleSwitch IsChecked="{Binding Settings.StartMinimized}" />
+                    </c:SettingCard>
+                </c:SettingGroup>
+                <TextBlock Style="{StaticResource GroupTitle}" Text="{local:T 'Fenster und Infobereich', 'Window and notification area'}" />
+                <c:SettingGroup>
+                    <c:SettingCard Description="{local:T 'Nur Symbole macht die Leiste schmaler; der kleine Knopf unten in der Leiste schaltet genauso um', 'Icons only makes the bar narrower; the small button at the bottom of the bar does the same'}" Header="{local:T 'Seitenleiste', 'Sidebar'}" Icon="PanelLeft24">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="{local:T 'Mit Beschriftung', 'With labels'}" GroupName="side" IsChecked="{Binding Settings.IconsOnly, Converter={StaticResource Eq}, ConverterParameter=False}" Style="{StaticResource Segment}" />
+                            <RadioButton Content="{local:T 'Nur Symbole', 'Icons only'}" GroupName="side" IsChecked="{Binding Settings.IconsOnly, Converter={StaticResource Eq}, ConverterParameter=True}" Style="{StaticResource Segment}" />
+                        </StackPanel>
+                    </c:SettingCard>
+                    <c:SettingCard Description="{local:T 'Ganz beenden dann über „Beenden“ links unten oder das Menü am Symbol', 'Exit then with “Exit” at the bottom left or in the menu of the icon'}" Header="{local:T 'Schließen legt in den Infobereich', 'Closing moves to the notification area'}" Icon="Pin24">
+                        <ui:ToggleSwitch IsChecked="{Binding Settings.CloseToTray}" />
+                    </c:SettingCard>
+                    <c:SettingCard Description="{local:T 'Meldet gesperrte Laufwerke, Fehler und Updates unten rechts, wenn das Fenster zu ist', 'Reports locked drives, errors and updates at the bottom right while the window is closed'}" Header="{local:T 'Benachrichtigungen', 'Notifications'}" Icon="Alert24">
+                        <ui:ToggleSwitch IsChecked="{Binding Settings.Notifications}" />
+                    </c:SettingCard>
+                    <c:SettingCard Description="{local:T 'Größe und Lage werden gemerkt; hier zurück auf die Vorgabe', 'Size and position are remembered; back to the default here'}" Header="{local:T 'Fenstergröße', 'Window size'}" Icon="WindowNew24">
+                        <Button Click="ResetWindow_Click" Content="{local:T 'Zurücksetzen', 'Reset'}" Style="{StaticResource Ghost}" />
+                    </c:SettingCard>
+                </c:SettingGroup>
+                <TextBlock Style="{StaticResource GroupTitle}" Text="{local:T 'Sprache und Sonstiges', 'Language and more'}" />
+                <c:SettingGroup>
+                    <c:SettingCard Description="{local:T 'Gilt sofort, auch für Menü und Meldungen', 'Applies at once, also to menu and notifications'}" Header="{local:T 'Sprache', 'Language'}" Icon="LocalLanguage24">
+                        <ComboBox Width="200" SelectedIndex="{Binding LanguageIndex}">
+                            <ComboBoxItem Content="{local:T 'Wie Windows', 'Same as Windows'}" />
+                            <ComboBoxItem Content="Deutsch" />
+                            <ComboBoxItem Content="English" />
+                        </ComboBox>
+                    </c:SettingCard>
+                    <c:SettingCard Description="{local:T 'Laufwerksliste und Einstellungen liegen in %APPDATA%\\GimboLocker, Kennwörter nie', 'Drive list and settings are in %APPDATA%\\GimboLocker, passwords never'}" Header="{local:T 'Daten', 'Data'}" Icon="FolderOpen24">
+                        <Button Click="OpenFolder_Click" Content="{local:T 'Ordner öffnen', 'Open folder'}" Style="{StaticResource Ghost}" />
+                    </c:SettingCard>
+                </c:SettingGroup>
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding Tab, Converter={StaticResource EqVis}, ConverterParameter=lock}">
+                <TextBlock Style="{StaticResource GroupTitle}" Text="{local:T 'Automatik', 'Automatic'}" />
+                <c:SettingGroup>
+                    <c:SettingCard Description="{local:T 'Sperrt nach dem Start alle verwalteten Laufwerke. Offene Zugriffe werden dabei getrennt.', 'Locks all managed drives after the start. Open files are cut off.'}" Header="{local:T 'Beim Programmstart sperren', 'Lock at program start'}" Icon="LockClosed24">
+                        <ui:ToggleSwitch IsChecked="{Binding LockOnStart}" />
+                    </c:SettingCard>
+                    <c:SettingCard Description="{local:T 'Beendet Gimbo Locker, wenn alles gesperrt ist, oder legt es in den Infobereich, wenn das oben so eingestellt ist. Bleibt offen, wenn ein Update bereitliegt oder du etwas anderes startest.', 'Exits Gimbo Locker when everything is locked, or moves it to the notification area if closing is set to that. Stays open when an update is ready or you start something else.'}" Header="{local:T 'Nach dem Sperren schließen', 'Close after locking'}" Icon="Timer24">
+                        <ui:ToggleSwitch IsChecked="{Binding Settings.AutoClose}" />
+                    </c:SettingCard>
+                    <c:SettingCard Header="{local:T 'Schließen nach', 'Close after'}" IsEnabled="{Binding Settings.AutoClose}" Sub="True">
+                        <ComboBox Width="200" DisplayMemberPath="Text" ItemsSource="{Binding Delays}" SelectedValue="{Binding Settings.AutoCloseSeconds}" SelectedValuePath="Seconds" />
+                    </c:SettingCard>
+                </c:SettingGroup>
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding Tab, Converter={StaticResource EqVis}, ConverterParameter=update}">
+                <TextBlock Style="{StaticResource GroupTitle}" Text="{local:T 'Neue Versionen', 'New versions'}" />
+                <c:SettingGroup>
+                    <c:SettingCard Description="{local:T 'Beim Start nachsehen und Bescheid geben, oder nur auf Knopfdruck. Installiert wird erst nach deinem Ja und nur mit gültiger Signatur.', 'Check at the start and tell you, or only on demand. Installs only after your yes and only with a valid signature.'}" Header="Updates" Icon="ArrowSync24" Wide="True">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="{local:T 'Bescheid geben', 'Tell me'}" GroupName="updates" IsChecked="{Binding Settings.CheckUpdates, Converter={StaticResource Eq}, ConverterParameter=True}" Style="{StaticResource Segment}" />
+                            <RadioButton Content="{local:T 'Nur von Hand', 'Only by hand'}" GroupName="updates" IsChecked="{Binding Settings.CheckUpdates, Converter={StaticResource Eq}, ConverterParameter=False}" Style="{StaticResource Segment}" />
+                        </StackPanel>
+                    </c:SettingCard>
+                    <c:SettingCard x:Name="VersionCard" Description="{Binding UpdateHint}" Icon="Info24">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Height="34" Command="{Binding InstallUpdateCommand}" Content="{local:T 'Jetzt aktualisieren', 'Update now'}" IsEnabled="{Binding Ready}" Style="{StaticResource GoButton}" Visibility="{Binding HasUpdate, Converter={StaticResource Vis}}" />
+                            <Button Margin="8,0,0,0" Command="{Binding SearchUpdateCommand}" Content="{local:T 'Jetzt suchen', 'Check now'}" IsEnabled="{Binding CanSearch}" Style="{StaticResource Ghost}" />
+                        </StackPanel>
+                    </c:SettingCard>
+                </c:SettingGroup>
+                <Border Margin="0,12,0,0" BorderBrush="#66F59E0B" Style="{StaticResource Inset}" Visibility="{Binding News, Converter={StaticResource Vis}}">
+                    <StackPanel>
+                        <TextBlock Margin="0,0,0,4" FontSize="13.5" FontWeight="SemiBold" Foreground="#F59E0B" Text="{Binding NewsTitle}" />
+                        <ItemsControl Focusable="False" ItemTemplate="{StaticResource CheckPoint}" ItemsSource="{Binding News}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource GroupTitle}" Text="Changelog" />
+                <Expander IsExpanded="True">
+                    <Expander.Header>
+                        <TextBlock x:Name="CurrentTitle" FontSize="13.5" FontWeight="SemiBold" />
+                    </Expander.Header>
+                    <ContentControl Content="{Binding CurrentChanges}" ContentTemplate="{StaticResource ChangelogBody}" Focusable="False" />
+                </Expander>
+                <Expander Margin="0,8,0,0">
+                    <Expander.Header>
+                        <TextBlock x:Name="EarlierTitle" FontSize="13.5" FontWeight="SemiBold" />
+                    </Expander.Header>
+                    <ItemsControl Margin="0,4,0,0" Focusable="False" ItemTemplate="{StaticResource ChangelogVersion}" ItemsSource="{Binding EarlierChanges}" />
+                </Expander>
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding Tab, Converter={StaticResource EqVis}, ConverterParameter=about}">
+                <Border Margin="0,22,0,0" Style="{StaticResource Card}">
+                    <DockPanel>
+                        <Image Width="72" Height="72" Margin="0,0,20,0" DockPanel.Dock="Left" RenderOptions.BitmapScalingMode="HighQuality" Source="/assets/logo-128.png" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource H1}" Text="Gimbo Locker" />
+                            <TextBlock x:Name="AboutVersion" Style="{StaticResource Muted}" />
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Muted}" Text="{local:T 'Sperrt und entsperrt BitLocker-Laufwerke mit einem Klick.', 'Locks and unlocks BitLocker drives with one click.'}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <StackPanel Margin="0,14,0,0" Orientation="Horizontal">
+                    <c:IconButton Click="GitHub_Click" Content="GitHub" Style="{StaticResource Ghost}" Symbol="Open24" />
+                    <Button Margin="8,0,0,0" Click="Licenses_Click" Content="{local:T 'Lizenzen', 'Licences'}" Style="{StaticResource Ghost}" />
+                </StackPanel>
+                <TextBox x:Name="LicenseText" Height="360" Margin="0,14,0,0" FontFamily="Cascadia Mono, Consolas" FontSize="12" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

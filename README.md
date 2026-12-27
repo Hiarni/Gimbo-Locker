@@ -12,16 +12,23 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Autost
 
 ![Version](https://img.shields.io/github/v/release/Hiarni/Gimbo-Locker?label=Version&color=5b6cff)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nd2hpdGUnPjxwYXRoIGQ9J00zIDNoMThhMSAxIDAgMCAxIDEgMXYxMmExIDEgMCAwIDEtMSAxaC03djJoM3YySDd2LTJoM3YtMkgzYTEgMSAwIDAgMS0xLTFWNGExIDEgMCAwIDEgMS0xem0xIDJ2MTBoMTZWNXonLz48L3N2Zz4%3D&logoColor=white)
-![.NET](https://img.shields.io/badge/.NET_10-Windows_Forms-512bd4?logo=dotnet&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET_10-WPF-512bd4?logo=dotnet&logoColor=white)
 ![Lizenz](https://img.shields.io/badge/Lizenz-MIT-f5a623)
 
 [**Herunterladen**](../../releases/latest) · [**Alle Versionen**](../../releases) · [**Änderungen**](CHANGELOG.md)
 
-<sub>Windows 10/11 (64 Bit) · Setup oder portable ZIP · nutzt <code>manage-bde</code> und die BitLocker-Schnittstelle von Windows · braucht Administratorrechte · Oberfläche Deutsch</sub>
+<sub>Windows 10/11 (64 Bit) · Setup oder portable ZIP · nutzt <code>manage-bde</code> und die BitLocker-Schnittstelle von Windows · braucht Administratorrechte · Oberfläche Deutsch und Englisch</sub>
 
 </div>
 
-![Gimbo Locker mit drei verwalteten Laufwerken](docs/screenshots/main.png)
+![Gimbo Locker mit drei verwalteten Laufwerken](docs/screenshots/de/laufwerke.png)
+
+<table>
+<tr>
+<td><img src="docs/screenshots/de/einstellungen.png" alt="Einstellungen"></td>
+<td><img src="docs/screenshots/de/karte.png" alt="Karte im Infobereich"></td>
+</tr>
+</table>
 
 ## Schnellstart
 
@@ -37,11 +44,13 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Autost
 |---|---|
 | **Sperren** | Einzeln oder alle; danach wird geprüft, ob das Laufwerk wirklich gesperrt ist |
 | **Entsperren** | Einzeln oder alle, das Kennwort je Laufwerk der Reihe nach |
-| **Automatik** | Beim Programmstart sperren, nach Abschluss selbst schließen (3 Sekunden bis 5 Minuten) |
+| **Automatik** | Beim Programmstart sperren, nach dem Sperren selbst schließen (3 Sekunden bis 5 Minuten, abbrechbar) |
 | **Autostart** | Mit Windows starten, mit Adminrechten und ohne UAC-Abfrage, auf Wunsch minimiert |
-| **Infobereich** | Schließen in den Infobereich, Menü zum Sperren, Entsperren und für Updates |
-| **Updates** | Prüft beim Start auf eine neue Version und installiert nur signierte Pakete |
-| **Protokoll** | Jede Aktion mit Uhrzeit, Fehler mit Grund |
+| **Infobereich** | Klick zeigt eine Karte mit allen Laufwerken, Rechtsklick das Menü; Schließen in den Infobereich |
+| **Benachrichtigungen** | Melden das Ergebnis, wenn das Fenster zu ist; abschaltbar |
+| **Updates** | Prüft beim Start oder nur auf Knopfdruck, zeigt die Neuerungen und installiert nur signierte Pakete |
+| **Protokoll** | Jede Aktion mit Uhrzeit, Fehler mit Grund, zum Kopieren |
+| **Oberfläche** | Deutsch oder Englisch, Seitenleiste mit Beschriftung oder nur mit Symbolen |
 
 ## Was geht und was nicht
 
@@ -67,7 +76,7 @@ Gimbo Locker läuft mit Adminrechten und geht darum mit Kennwörtern und Updates
 ## Lizenz und Rechtliches
 
 - **Lizenz:** [MIT](LICENSE), ohne Gewähr.
-- **Fremdkomponenten:** Die EXE enthält die .NET-Laufzeit von Microsoft (MIT-Lizenz), das Setup ist mit [Inno Setup](https://jrsoftware.org/isinfo.php) gebaut; deren Bedingungen gelten zusätzlich. Nachgeladen wird nichts außer den eigenen Updates.
+- **Fremdkomponenten:** Die EXE enthält die .NET-Laufzeit, WPF-UI und Fluent-Symbole (alle MIT, siehe [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)), das Setup ist mit [Inno Setup](https://jrsoftware.org/isinfo.php) gebaut; deren Bedingungen gelten zusätzlich. Nachgeladen wird nichts außer den eigenen Updates.
 - **Nur mit Erlaubnis:** Nur Laufwerke sperren und entsperren, die dir gehören oder für die du die Erlaubnis hast.
 - **Wiederherstellungsschlüssel:** Sicher aufbewahren. Gimbo Locker ersetzt kein vergessenes Kennwort.
 - **Marken:** Microsoft, Windows und BitLocker sind Marken von Microsoft. Gimbo Locker steht in keiner Verbindung zu Microsoft.
@@ -78,7 +87,7 @@ Gimbo Locker läuft mit Adminrechten und geht darum mit Kennwörtern und Updates
 dotnet publish GimboLocker.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
-Benötigt das .NET 10 SDK (oder `BUILD-EXE.bat`). Das Setup baut `ISCC /DAppVersion=<Version> GimboLocker.iss`, Releases baut der Workflow.
+Benötigt das .NET 10 SDK (oder `BUILD-EXE.bat`). Das Setup braucht einen zweiten Publish ohne `IncludeNativeLibrariesForSelfExtract` nach `publish-setup`; dann baut es `ISCC /DAppVersion=<Version> GimboLocker.iss`, Releases baut der Workflow.
 
 ---
 

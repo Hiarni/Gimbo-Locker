@@ -1,0 +1,47 @@
+<Window
+    x:Class="GimboLocker.Views.Toast"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="clr-namespace:GimboLocker.Controls"
+    xmlns:local="clr-namespace:GimboLocker"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Gimbo Locker"
+    Width="420"
+    AllowsTransparency="True"
+    Background="Transparent"
+    Cursor="Hand"
+    FontFamily="{StaticResource UiFont}"
+    ResizeMode="NoResize"
+    ShowActivated="False"
+    ShowInTaskbar="False"
+    SizeToContent="Height"
+    Topmost="True"
+    UseLayoutRounding="True"
+    WindowStartupLocation="Manual"
+    WindowStyle="None">
+    <Border Margin="16" Background="{StaticResource Bg1}" BorderBrush="{StaticResource Stroke2}" BorderThickness="1" CornerRadius="12">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="22" Opacity="0.6" ShadowDepth="4" />
+        </Border.Effect>
+        <StackPanel>
+            <Border x:Name="Head" Padding="14,12,12,12" CornerRadius="11,11,0,0">
+                <DockPanel>
+                    <Border Width="38" Height="38" Margin="0,0,12,0" Background="{StaticResource Bg0}" CornerRadius="9" DockPanel.Dock="Left">
+                        <ui:SymbolIcon x:Name="Ico" FontSize="21" />
+                    </Border>
+                    <Button Width="26" Height="26" Padding="0" VerticalAlignment="Top" AutomationProperties.Name="{local:T 'Schließen', 'Close'}" Background="Transparent" BorderBrush="Transparent" Click="Close_Click" DockPanel.Dock="Right" Style="{StaticResource Ghost}" ToolTip="{local:T 'Schließen', 'Close'}">
+                        <ui:SymbolIcon FontSize="13" Foreground="{StaticResource Text2}" Symbol="Dismiss24" />
+                    </Button>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock FontSize="11" Foreground="{StaticResource Text3}" Text="Gimbo Locker" />
+                        <TextBlock x:Name="TitleText" FontSize="14.5" FontWeight="SemiBold" Style="{StaticResource Body}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <StackPanel Margin="16,8,16,14">
+                <TextBlock x:Name="BodyText" LineHeight="19" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+                <Button x:Name="ActionButton" Height="32" Margin="0,12,0,0" HorizontalAlignment="Right" Click="Action_Click" Style="{StaticResource Ghost}" Visibility="Collapsed" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

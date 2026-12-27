@@ -12,6 +12,32 @@
 
 </div>
 
+## 1.3.0
+
+- New interface in the style of Gimbo Bench: overview with a ring, separate pages for **Log** and **Settings**
+- Interface in **German and English**, switched without a restart
+- Sidebar with labels, or narrow with icons only
+- At the icon in the notification area: a card with all drives and a new menu
+- Notifications while the window is closed (can be switched off)
+- Automatic closing, locking several drives and updates can be cancelled
+- Updates only by hand if you like; news and changelog are inside the program
+- The window can be maximised and remembers its size and position
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-en-5.svg" alt="5 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Drives-0EA5E9?style=flat-square" alt="Drives"></picture> | The choice under “Add a drive” stays after a refresh |
+| <picture><img src="https://img.shields.io/badge/Drives-0EA5E9?style=flat-square" alt="Drives"></picture> | A drive without password protection gets its own message when unlocking instead of just a number |
+| <picture><img src="https://img.shields.io/badge/Drives-0EA5E9?style=flat-square" alt="Drives"></picture> | Right after the start, “Lock all” and “Unlock all” wait for the checked status |
+| <picture><img src="https://img.shields.io/badge/Window-8B5CF6?style=flat-square" alt="Window"></picture> | Automatic closing also stops while only a question is open |
+| <picture><img src="https://img.shields.io/badge/Security-EF4444?style=flat-square" alt="Security"></picture> | The installed version updates through the signed setup; all its program files are in the protected program folder |
+
+</details>
+
 ## 1.2.3
 
 - Locked BitLocker drives appear in the list and can be added and unlocked right away

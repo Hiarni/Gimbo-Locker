@@ -12,16 +12,23 @@ Add drives once · lock and unlock one or all · autostart with admin rights · 
 
 ![Version](https://img.shields.io/github/v/release/Hiarni/Gimbo-Locker?label=Version&color=5b6cff)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nd2hpdGUnPjxwYXRoIGQ9J00zIDNoMThhMSAxIDAgMCAxIDEgMXYxMmExIDEgMCAwIDEtMSAxaC03djJoM3YySDd2LTJoM3YtMkgzYTEgMSAwIDAgMS0xLTFWNGExIDEgMCAwIDEgMS0xem0xIDJ2MTBoMTZWNXonLz48L3N2Zz4%3D&logoColor=white)
-![.NET](https://img.shields.io/badge/.NET_10-Windows_Forms-512bd4?logo=dotnet&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET_10-WPF-512bd4?logo=dotnet&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-f5a623)
 
 [**Download**](../../releases/latest) · [**All versions**](../../releases) · [**Changelog**](CHANGELOG.en.md)
 
-<sub>Windows 10/11 (64-bit) · setup or portable ZIP · uses <code>manage-bde</code> and the Windows BitLocker interface · needs administrator rights · interface in German</sub>
+<sub>Windows 10/11 (64-bit) · setup or portable ZIP · uses <code>manage-bde</code> and the Windows BitLocker interface · needs administrator rights · interface in German and English</sub>
 
 </div>
 
-![Gimbo Locker with three managed drives](docs/screenshots/main.png)
+![Gimbo Locker with three managed drives](docs/screenshots/en/laufwerke.png)
+
+<table>
+<tr>
+<td><img src="docs/screenshots/en/einstellungen.png" alt="Settings"></td>
+<td><img src="docs/screenshots/en/karte.png" alt="Card in the notification area"></td>
+</tr>
+</table>
 
 ## Quick start
 
@@ -37,11 +44,13 @@ Add drives once · lock and unlock one or all · autostart with admin rights · 
 |---|---|
 | **Lock** | One or all; afterwards it checks that the drive is really locked |
 | **Unlock** | One or all, asking for each drive's password in turn |
-| **Automatic** | Lock when the program starts, close by itself when done (3 seconds to 5 minutes) |
+| **Automatic** | Lock when the program starts, close by itself after locking (3 seconds to 5 minutes, can be cancelled) |
 | **Autostart** | Start with Windows, with admin rights and without a UAC prompt, minimized if you like |
-| **Notification area** | Close to the notification area, menu to lock, unlock and check for updates |
-| **Updates** | Checks for a new version at startup and installs only signed packages |
-| **Log** | Every action with its time, errors with the reason |
+| **Notification area** | A click shows a card with all drives, a right click the menu; close to the notification area |
+| **Notifications** | Report the result while the window is closed; can be switched off |
+| **Updates** | Checks at startup or only at the push of a button, shows what is new and installs only signed packages |
+| **Log** | Every action with its time, errors with the reason, ready to copy |
+| **Interface** | German or English, sidebar with labels or icons only |
 
 ## What works and what doesn't
 
@@ -67,7 +76,7 @@ Gimbo Locker runs with admin rights, so it handles passwords and updates with ca
 ## License and legal
 
 - **License:** [MIT](LICENSE), without warranty.
-- **Third-party parts:** the EXE contains Microsoft's .NET runtime (MIT license), the setup is built with [Inno Setup](https://jrsoftware.org/isinfo.php); their terms apply as well. Nothing is downloaded except its own updates.
+- **Third-party parts:** the EXE contains the .NET runtime, WPF-UI and Fluent icons (all MIT, see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)), the setup is built with [Inno Setup](https://jrsoftware.org/isinfo.php); their terms apply as well. Nothing is downloaded except its own updates.
 - **Only with permission:** only lock and unlock drives you own or have permission for.
 - **Recovery key:** keep it safe. Gimbo Locker can't replace a forgotten password.
 - **Trademarks:** Microsoft, Windows and BitLocker are trademarks of Microsoft. Gimbo Locker is not affiliated with Microsoft.
@@ -78,7 +87,7 @@ Gimbo Locker runs with admin rights, so it handles passwords and updates with ca
 dotnet publish GimboLocker.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
-Needs the .NET 10 SDK (or `BUILD-EXE.bat`). The setup is built with `ISCC /DAppVersion=<version> GimboLocker.iss`, releases by the workflow.
+Needs the .NET 10 SDK (or `BUILD-EXE.bat`). The setup needs a second publish without `IncludeNativeLibrariesForSelfExtract` to `publish-setup`; then it is built with `ISCC /DAppVersion=<version> GimboLocker.iss`, releases by the workflow.
 
 ---
 

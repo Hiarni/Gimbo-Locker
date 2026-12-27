@@ -1,0 +1,164 @@
+<Window
+    x:Class="GimboLocker.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="clr-namespace:GimboLocker.Controls"
+    xmlns:local="clr-namespace:GimboLocker"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Gimbo Locker"
+    Width="1240"
+    Height="840"
+    MinWidth="960"
+    MinHeight="620"
+    Background="{StaticResource Bg0}"
+    FontFamily="{StaticResource UiFont}"
+    Foreground="{StaticResource Text1}"
+    Icon="/assets/gimbo-locker.ico"
+    TextOptions.TextFormattingMode="Display"
+    UseLayoutRounding="True"
+    WindowStartupLocation="CenterScreen">
+    <Window.TaskbarItemInfo>
+        <TaskbarItemInfo x:Name="Taskbar" ProgressValue="{Binding BusyFraction}" />
+    </Window.TaskbarItemInfo>
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="52" CornerRadius="0" GlassFrameThickness="0,0,0,1" ResizeBorderThickness="6" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Grid x:Name="Root" Background="{StaticResource Bg0}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Rectangle Grid.Column="1" Fill="{StaticResource DotGrid}" />
+        <Ellipse Grid.Column="1" Width="1100" Height="760" Margin="0,-420,-320,0" HorizontalAlignment="Right" VerticalAlignment="Top" IsHitTestVisible="False" Opacity="0.22">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Offset="0" Color="#7C4DDB" />
+                    <GradientStop Offset="0.55" Color="#204F8BEF" />
+                    <GradientStop Offset="1" Color="#004F8BEF" />
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+        <Ellipse Grid.Column="1" Width="900" Height="600" Margin="-200,0,0,-380" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False" Opacity="0.12">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Offset="0" Color="#19B3C4" />
+                    <GradientStop Offset="1" Color="#0019B3C4" />
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+
+        <!-- sidebar: with labels 92 px, icons only 64 px -->
+        <Border x:Name="Sidebar" Background="{StaticResource Bg1}" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,1,0">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Width" Value="92" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Settings.IconsOnly}" Value="True">
+                            <Setter Property="Width" Value="64" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel>
+                <Grid Height="76" DockPanel.Dock="Top">
+                    <Image Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality" Source="/assets/logo-128.png" />
+                </Grid>
+                <StackPanel Margin="0,0,0,8" DockPanel.Dock="Bottom">
+                    <RadioButton Content="{local:T 'Einstellungen', 'Settings'}" IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=settings}" Style="{StaticResource Nav}" Tag="{x:Static ui:SymbolRegular.Settings24}" />
+                    <RadioButton Click="Exit_Click" Content="{local:T 'Beenden', 'Exit'}" GroupName="exit" Style="{StaticResource Nav}" Tag="{x:Static ui:SymbolRegular.Power24}" />
+                    <Button x:Name="SidebarButton" Width="40" Height="28" Margin="0,4,0,0" Padding="0" HorizontalAlignment="Center" Background="Transparent" BorderBrush="Transparent" Command="{Binding SidebarCommand}">
+                        <Button.Style>
+                            <Style BasedOn="{StaticResource Ghost}" TargetType="Button">
+                                <Setter Property="ToolTip" Value="{local:T 'Nur Symbole', 'Icons only'}" />
+                                <Setter Property="AutomationProperties.Name" Value="{local:T 'Seitenleiste: nur Symbole', 'Sidebar: icons only'}" />
+                                <Setter Property="Tag" Value="{x:Static ui:SymbolRegular.ChevronDoubleLeft20}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Settings.IconsOnly}" Value="True">
+                                        <Setter Property="ToolTip" Value="{local:T 'Mit Beschriftung', 'With labels'}" />
+                                        <Setter Property="AutomationProperties.Name" Value="{local:T 'Seitenleiste: mit Beschriftung', 'Sidebar: with labels'}" />
+                                        <Setter Property="Tag" Value="{x:Static ui:SymbolRegular.ChevronDoubleRight20}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <ui:SymbolIcon FontSize="16" Foreground="{StaticResource Text3}" Symbol="{Binding Tag, ElementName=SidebarButton}" />
+                    </Button>
+                </StackPanel>
+                <StackPanel>
+                    <RadioButton Content="{local:T 'Laufwerke', 'Drives'}" IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=home}" Style="{StaticResource Nav}" Tag="{x:Static ui:SymbolRegular.HardDrive20}" />
+                    <RadioButton Content="{local:T 'Protokoll', 'Log'}" IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=log}" Style="{StaticResource Nav}" Tag="{x:Static ui:SymbolRegular.TextBulletListSquare24}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="32,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Visibility="{Binding ShowBusy, Converter={StaticResource NotVis}}">
+                    <TextBlock VerticalAlignment="Center" FontFamily="{StaticResource NumFont}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text2}" Text="GIMBO LOCKER" />
+                    <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource Caps}" Text="{x:Static local:Model.VersionText}" />
+                </StackPanel>
+                <Grid Margin="24,0,16,0" VerticalAlignment="Center" Visibility="{Binding ShowBusy, Converter={StaticResource Vis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" MaxWidth="420" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Ellipse Width="9" Height="9" Margin="0,0,12,0" Fill="{StaticResource OkBrush}">
+                        <Ellipse.Effect>
+                            <DropShadowEffect BlurRadius="10" ShadowDepth="0" Color="#3DD68C" />
+                        </Ellipse.Effect>
+                    </Ellipse>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock FontSize="12.5" Style="{StaticResource Body}"><Run FontWeight="SemiBold" Text="{Binding BusyTitle, Mode=OneWay}" /><Run Foreground="{StaticResource Text2}" Text="{Binding BusyStatus, Mode=OneWay, StringFormat={}  {0}}" /></TextBlock>
+                        <c:Meter Height="3" Margin="0,6,0,0" Fill="{StaticResource AccentGrad}" Value="{Binding BusyFraction}" />
+                    </StackPanel>
+                    <c:IconButton Grid.Column="2" Height="30" Margin="16,0,0,0" WindowChrome.IsHitTestVisibleInChrome="True" Command="{Binding CancelCommand}" Content="{local:T 'Abbrechen', 'Cancel'}" FontSize="12.5" Style="{StaticResource StopButton}" Symbol="Dismiss24" Visibility="{Binding CanCancel, Converter={StaticResource Vis}}" />
+                </Grid>
+                <StackPanel Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center" Orientation="Horizontal">
+                    <c:IconButton Height="26" Margin="0,0,8,0" Padding="12,0" WindowChrome.IsHitTestVisibleInChrome="True" Command="{Binding InstallUpdateCommand}" Content="{Binding UpdateButton}" FontSize="12" IconSize="13" IsEnabled="{Binding Ready}" Style="{StaticResource GoButton}" Symbol="ArrowDownload24" Visibility="{Binding HasUpdate, Converter={StaticResource Vis}}" />
+                    <Border Margin="0,0,8,0" Padding="10,4" Style="{StaticResource Chip}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="6" Height="6" Margin="0,0,7,0" Fill="{Binding Overall, Converter={StaticResource Tone}}" />
+                            <TextBlock VerticalAlignment="Center" Style="{StaticResource Caps}" Text="{local:T 'GESPERRT', 'LOCKED'}" />
+                            <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" FontFamily="{StaticResource NumFont}" FontSize="13" FontWeight="SemiBold" Text="{Binding Chip}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="0,0,8,0" Padding="10,4" Style="{StaticResource Chip}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="6" Height="6" Margin="0,0,7,0" Fill="{StaticResource OkBrush}" />
+                            <TextBlock VerticalAlignment="Center" Style="{StaticResource Caps}" Text="ADMINISTRATOR" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Top" Orientation="Horizontal">
+                    <Button AutomationProperties.Name="{local:T 'Minimieren', 'Minimise'}" Click="Minimize_Click" Content="&#xE921;" Style="{StaticResource Caption}" ToolTip="{local:T 'Minimieren', 'Minimise'}" />
+                    <Button x:Name="MaxButton" Click="Maximize_Click" Style="{StaticResource Caption}" />
+                    <Button AutomationProperties.Name="{local:T 'Schließen', 'Close'}" Click="Close_Click" Content="&#xE8BB;" Style="{StaticResource CaptionClose}" ToolTip="{local:T 'Schließen', 'Close'}" />
+                </StackPanel>
+            </Grid>
+            <ContentControl x:Name="Host" Grid.Row="1" Focusable="False" />
+            <Border Grid.Row="1" MaxWidth="820" Margin="24,0,24,24" Padding="18,8,8,8" HorizontalAlignment="Center" VerticalAlignment="Bottom" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Stroke2}" BorderThickness="1" CornerRadius="20" Visibility="{Binding Notice, Converter={StaticResource Vis}}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="24" Opacity="0.5" ShadowDepth="0" />
+                </Border.Effect>
+                <DockPanel>
+                    <Ellipse Width="8" Height="8" Margin="0,0,10,0" DockPanel.Dock="Left" Fill="{Binding NoticeTone, Converter={StaticResource Tone}}" />
+                    <Button Width="26" Height="26" Margin="10,0,0,0" Padding="0" AutomationProperties.Name="{local:T 'Meldung schließen', 'Close message'}" Background="Transparent" BorderBrush="Transparent" Click="CloseNotice_Click" DockPanel.Dock="Right" Style="{StaticResource Ghost}" ToolTip="{local:T 'Schließen', 'Close'}">
+                        <ui:SymbolIcon FontSize="12" Symbol="Dismiss24" />
+                    </Button>
+                    <TextBlock VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Body}" Text="{Binding Notice}" TextWrapping="Wrap" />
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

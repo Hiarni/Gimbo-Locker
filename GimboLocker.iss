@@ -1,4 +1,4 @@
-﻿; ISCC /DAppVersion=<version> GimboLocker.iss  (needs publish\GimboLocker.exe)
+﻿; ISCC /DAppVersion=<version> GimboLocker.iss  (needs publish-setup: EXE and its DLLs)
 
 #define AppName "Gimbo Locker"
 #define AppPublisher "Hiarni"
@@ -37,7 +37,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 ; setup and uninstall ask to close the running app
 AppMutex=GimboLocker.Instance
-CloseApplications=yes
+CloseApplications=force
 RestartApplications=no
 
 [Languages]
@@ -52,7 +52,10 @@ english.DesktopShortcut=Gimbo Locker on the desktop
 Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "publish\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+; the DLLs lie next to the EXE: a program with administrator rights must not load them from %TEMP%
+Source: "publish-setup\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "publish-setup\*.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [InstallDelete]
 ; old EXE name
@@ -64,7 +67,21 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent shellexec runascurrentuser
+; update from the program (silent): start the new version
+Filename: "{app}\{#AppExeName}"; Parameters: "--updated"; Flags: nowait runascurrentuser; Check: IsAppUpdate
 
 [UninstallRun]
 ; the autostart tasks (one per Windows account) would otherwise point to a deleted file
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ""Get-ScheduledTask -TaskName 'Gimbo Locker*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false"""; Flags: runhidden; RunOnceId: "RemoveAutostartTask"
+
+[UninstallDelete]
+; leftovers of an update
+Type: files; Name: "{app}\{#AppExeName}.old"
+Type: files; Name: "{app}\{#AppExeName}.new"
+Type: files; Name: "{app}\.gimbo-update-*"
+
+[Code]
+function IsAppUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:AppUpdate|0}') = '1';
+end;

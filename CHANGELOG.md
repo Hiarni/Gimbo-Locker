@@ -12,6 +12,32 @@
 
 </div>
 
+## 1.3.0
+
+- Neue Oberfläche im Stil von Gimbo Bench: Übersicht mit Ring, eigene Seiten für **Protokoll** und **Einstellungen**
+- Oberfläche auf **Deutsch und Englisch**, umschaltbar ohne Neustart
+- Seitenleiste mit Beschriftung oder schmal nur mit Symbolen
+- Am Symbol im Infobereich: Karte mit allen Laufwerken und ein neues Menü
+- Benachrichtigungen, wenn das Fenster zu ist (abschaltbar)
+- Automatisches Schließen, Sperren mehrerer Laufwerke und Updates lassen sich abbrechen
+- Updates auf Wunsch nur von Hand; Neuerungen und Changelog stehen im Programm
+- Das Fenster lässt sich maximieren und merkt sich Größe und Lage
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-de-5.svg" alt="5 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Laufwerke-0EA5E9?style=flat-square" alt="Laufwerke"></picture> | Die Auswahl unter „Laufwerk hinzufügen“ bleibt nach dem Aktualisieren stehen |
+| <picture><img src="https://img.shields.io/badge/Laufwerke-0EA5E9?style=flat-square" alt="Laufwerke"></picture> | Ein Laufwerk ohne Kennwortschutz bekommt beim Entsperren eine eigene Meldung statt nur einer Nummer |
+| <picture><img src="https://img.shields.io/badge/Laufwerke-0EA5E9?style=flat-square" alt="Laufwerke"></picture> | Gleich nach dem Start warten „Alle sperren“ und „Alle entsperren“ auf den geprüften Status |
+| <picture><img src="https://img.shields.io/badge/Fenster-8B5CF6?style=flat-square" alt="Fenster"></picture> | Automatisches Schließen bricht auch ab, wenn nur eine Rückfrage offen ist |
+| <picture><img src="https://img.shields.io/badge/Sicherheit-EF4444?style=flat-square" alt="Sicherheit"></picture> | Die installierte Version aktualisiert sich über das signierte Setup; ihre Programmdateien liegen alle im geschützten Programmordner |
+
+</details>
+
 ## 1.2.3
 
 - Gesperrte BitLocker-Laufwerke erscheinen in der Auswahl und lassen sich hinzufügen und gleich entsperren
