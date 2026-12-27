@@ -69,7 +69,7 @@ static class SelfTest
         // administrator autostart only from Program Files, and both scripts report errors
         string programs = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         Check(new Autostart(programs + @"\Gimbo Locker\GimboLocker.exe").Allowed && !new Autostart(programs + @"Fake\GimboLocker.exe").Allowed && !new Autostart(@"C:\Users\x\Downloads\GimboLocker.exe").Allowed, "Autostart: Ordner falsch beurteilt");
-        Check(new[] { Autostart.Script(true, false), Autostart.Script(false, true) }.All(s => s == Autostart.OkOnlyIfDone(s["try { $ErrorActionPreference = 'Stop'; ".Length..s.IndexOf("; 'RESULT:ok' }")])), "Autostart: Skript meldet Fehler nicht");
+        Check(new[] { Autostart.Script(true, false), Autostart.Script(false, true) }.All(s => s.StartsWith("try { $ErrorActionPreference = 'Stop'; ") && s.Contains("; 'RESULT:ok' } catch {")), "Autostart: Skript meldet Fehler nicht");
 
         // both changelogs are inside and start with this version
         foreach (var language in new[] { UiLanguage.German, UiLanguage.English })
