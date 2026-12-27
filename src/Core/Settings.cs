@@ -60,10 +60,15 @@ public sealed partial class Store(string? folder)
     [GeneratedRegex(@"^([A-Za-z]):?$")]
     private static partial Regex DriveRx();
 
+    readonly HashSet<string> unread = [];   // exist but could not be read: kept as a copy before they are replaced
+
     T? Load<T>(string name) where T : class
     {
         if (folder is null || Path.Combine(folder, name) is var file && !File.Exists(file)) return null;
-        return JsonSerializer.Deserialize<T>(File.ReadAllText(file));
+        for (int attempt = 1; ; attempt++)
+            try { return JsonSerializer.Deserialize<T>(File.ReadAllText(file)); }
+            catch (IOException) when (attempt < 5) { Thread.Sleep(100); }   // a backup or virus scanner holds it for a moment
+            catch { unread.Add(name); throw; }
     }
 
     // written beside the target first: a crash while saving must not leave an empty list
@@ -72,7 +77,16 @@ public sealed partial class Store(string? folder)
         if (folder is null) return;
         Directory.CreateDirectory(folder);
         var file = Path.Combine(folder, name);
-        File.WriteAllText(file + ".tmp", JsonSerializer.Serialize(value, Json));
+        if (unread.Contains(name))
+        {
+            if (File.Exists(file)) File.Copy(file, file + ".bad", true);
+            unread.Remove(name);
+        }
+        using (var stream = File.Create(file + ".tmp"))
+        {
+            JsonSerializer.Serialize(stream, value, Json);
+            stream.Flush(true);   // on the disk before the old file goes
+        }
         File.Move(file + ".tmp", file, true);
     }
 }
