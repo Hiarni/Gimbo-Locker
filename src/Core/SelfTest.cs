@@ -283,6 +283,12 @@ static class SelfTest
         m.Settings.CheckUpdates = false;
         await m.Start(setupFailed: true);
         check(m.AllLocked && s.Closed == 0 && m.Notice.StartsWith("Update fehlgeschlagen"), "Update: gescheitertes Setup wird nicht gemeldet");
+        (m, d, s) = await New("D:");
+        d.Refuse = "D:";
+        m.Settings.AutoLockOnStart = true;
+        m.Settings.CheckUpdates = false;
+        await m.Start(setupFailed: true);
+        check(m.Notice.StartsWith("D: nicht gesperrt. Update fehlgeschlagen"), "Update: Meldung verdeckt ein offenes Laufwerk");
 
         // a click during the first check must not cancel the lock at program start
         (m, d, s) = await New("D:");

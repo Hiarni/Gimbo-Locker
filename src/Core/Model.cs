@@ -270,8 +270,10 @@ public sealed class Model : Observable
             await LockAll(false);   // reads the status itself: a click in between must not take its place
         }
         else await Refresh();
-        if (setupFailed)   // last, otherwise the message about the lock would replace it
-            Tell(L.T("Update fehlgeschlagen", "Update failed"), L.T("Das Setup wurde nicht fertig. Bitte noch einmal versuchen oder das Setup von GitHub laden.", "The setup did not finish. Please try again or download the setup from GitHub."), Tone.Error);
+        // last, otherwise the message about the lock would replace it; a drive that stayed open is named first
+        var open = Settings.AutoLockOnStart ? Drives.Where(d => !d.Locked && !d.Missing).ToList() : [];
+        if (setupFailed)
+            Tell((open.Count > 0 ? L.T($"{Letters(open)} nicht gesperrt. ", $"{Letters(open)} not locked. ") : "") + L.T("Update fehlgeschlagen", "Update failed"), L.T("Das Setup wurde nicht fertig. Bitte noch einmal versuchen oder das Setup von GitHub laden.", "The setup did not finish. Please try again or download the setup from GitHub."), Tone.Error);
         stayOpen = false;
         await Task.WhenAll(auto, updateCheck);
     }
