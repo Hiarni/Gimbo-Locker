@@ -33,8 +33,8 @@ Add drives once · lock and unlock one or all · autostart with admin rights · 
 ## Quick start
 
 1. Run the **setup** (recommended) from [Releases](../../releases/latest), or unzip the **portable ZIP** and start `GimboLocker.exe`.
-2. Under **Laufwerk hinzufügen** (add drive) pick a BitLocker drive and press **Hinzufügen** (add).
-3. **Sperren** (lock) or **Alle sperren** (lock all). To open, press **Entsperren** (unlock) and enter the BitLocker password.
+2. Under **Add a drive** pick a BitLocker drive and press **Add**.
+3. **Lock** or **Lock all**. To open, press **Unlock** and enter the BitLocker password.
 
 > On a SmartScreen warning: *More info* → *Run anyway*. Admin rights are needed because Windows only lets BitLocker drives be locked that way.
 
@@ -68,8 +68,8 @@ Gimbo Locker runs with admin rights, so it handles passwords and updates with ca
 - **Passwords** never go through a command line and are neither stored nor logged.
 - **Locking is verified:** a drive counts as locked only once Windows reports it.
 - **Only signed updates:** if the checksum, Gimbo signature or version don't match, nothing changes.
-- **Helper programs** (`manage-bde`, PowerShell, Task Scheduler) run only from the Windows folder.
-- **Servers:** Gimbo Locker talks only to GitHub (`api.github.com` for the update check, `github.com` for the download). No account, no telemetry.
+- **Helper programs** (`manage-bde`, PowerShell, Task Scheduler) run only from the Windows folder, PowerShell only with the modules of Windows.
+- **Servers:** Gimbo Locker talks only to GitHub (`api.github.com` for the update check, `github.com` and `*.githubusercontent.com` for the download). No account, no telemetry.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Locker"></p>
 

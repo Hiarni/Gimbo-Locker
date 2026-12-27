@@ -68,8 +68,8 @@ Gimbo Locker läuft mit Adminrechten und geht darum mit Kennwörtern und Updates
 - **Kennwörter** gehen nicht über eine Befehlszeile und werden weder gespeichert noch protokolliert.
 - **Sperren wird geprüft:** Als gesperrt gilt ein Laufwerk erst, wenn Windows es meldet.
 - **Nur signierte Updates:** Stimmen Prüfsumme, Gimbo-Signatur oder Version nicht, bleibt alles, wie es war.
-- **Hilfsprogramme** (`manage-bde`, PowerShell, Aufgabenplanung) laufen nur aus dem Windows-Ordner.
-- **Server:** Gimbo Locker spricht nur mit GitHub (`api.github.com` für die Update-Prüfung, `github.com` für den Download). Kein Konto, keine Telemetrie.
+- **Hilfsprogramme** (`manage-bde`, PowerShell, Aufgabenplanung) laufen nur aus dem Windows-Ordner, PowerShell nur mit den Modulen von Windows.
+- **Server:** Gimbo Locker spricht nur mit GitHub (`api.github.com` für die Update-Prüfung, `github.com` und `*.githubusercontent.com` für den Download). Kein Konto, keine Telemetrie.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Locker"></p>
 
