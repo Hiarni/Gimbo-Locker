@@ -51,10 +51,15 @@ public sealed class DriveItem(string letter) : Observable
     public LockState State { get => state; set { if (Set(ref state, value)) Raise(null); } }
     public bool Locked => state == LockState.Locked;
     public bool Known => state != LockState.Checking;
+    /// <summary>Not plugged in: there is nothing to lock.</summary>
+    public bool Missing => !present && state == LockState.Unknown;
     public Tone Tone => state switch { LockState.Locked => Tone.Ok, LockState.Unlocked => Tone.Warn, LockState.Unknown => Tone.Error, _ => Tone.Neutral };
     public string StateText => state switch { LockState.Locked => L.T("Gesperrt", "Locked"), LockState.Unlocked => L.T("Entsperrt", "Unlocked"), LockState.Unknown => L.T("Unbekannt", "Unknown"), _ => L.T("Prüfe …", "Checking …") };
     public string Detail => Locked ? L.T("BitLocker-Laufwerk", "BitLocker drive") : volume is not null ? $"{volume.Label} · {volume.Space}" : present ? L.T("BitLocker-Laufwerk", "BitLocker drive") : L.T("Nicht angeschlossen", "Not connected");
     public string Action => Locked ? L.T("Entsperren", "Unlock") : L.T("Sperren", "Lock");
+    /// <summary>Screen readers: the letter stands in a text of its own.</summary>
+    public string ActionName => $"{letter} {Action}";
+    public string RemoveName => L.T($"{letter} aus der Verwaltung entfernen", $"Remove {letter} from the list");
     public SymbolRegular Icon => Locked ? SymbolRegular.LockClosed24 : SymbolRegular.LockOpen24;
     public SymbolRegular ActionIcon => Locked ? SymbolRegular.LockOpen24 : SymbolRegular.LockClosed24;
 
@@ -76,6 +81,7 @@ public sealed class Model : Observable
     readonly Store store;
     readonly Autostart autostart;
     readonly string exe;
+    readonly bool unreadable;   // settings or drive list
     HashSet<string> lockedLetters = [];   // locked BitLocker drives: Windows reports them as not ready
 
     public Model(IDrives drives, IShell shell, Store store, string exe)
@@ -83,9 +89,9 @@ public sealed class Model : Observable
         (this.drives, this.shell, this.store, this.exe) = (drives, shell, store, exe);
         autostart = new Autostart(exe);
         try { Settings = store.LoadSettings(); }
-        catch (Exception ex) { Settings = new(); Log(L.T("Einstellungen konnten nicht gelesen werden: ", "Settings could not be read: ") + ex.Message, Tone.Error); }
+        catch (Exception ex) { Settings = new(); unreadable = true; Log(L.T("Einstellungen konnten nicht gelesen werden: ", "Settings could not be read: ") + ex.Message, Tone.Error); }
         try { foreach (var d in store.LoadDrives()) Drives.Add(new DriveItem(d)); }
-        catch (Exception ex) { Log(L.T("Laufwerksliste konnte nicht gelesen werden: ", "Drive list could not be read: ") + ex.Message, Tone.Error); }
+        catch (Exception ex) { unreadable = true; Log(L.T("Laufwerksliste konnte nicht gelesen werden: ", "Drive list could not be read: ") + ex.Message, Tone.Error); }
         Settings.PropertyChanged += (_, _) => SaveSettings();
         Delays = [.. new[] { 3, 5, 10, 15, 30, 60, 120, 300 }.Append(Settings.AutoCloseSeconds).Distinct().Order().Select(s => new Delay(s))];
     }
@@ -254,12 +260,14 @@ public sealed class Model : Observable
         var auto = ReadAutostart();
         // check before the start lock: with "nach dem Sperren schließen" the window would be gone before the check
         if (Settings.CheckUpdates) updateCheck = CheckForUpdate(false);
-        await Refresh();
+        if (unreadable)
+            Tell(L.T("Gespeicherte Daten nicht lesbar", "Saved data not readable"), L.T("Gimbo Locker läuft mit Vorgaben weiter. Vor dem nächsten Speichern wird die alte Datei als „.bad“ kopiert.", "Gimbo Locker goes on with defaults. Before the next save the old file is copied as “.bad”."), Tone.Error, L.T("Protokoll ansehen", "Show log"), () => shell.Open("log"));
         if (Settings.AutoLockOnStart && !Empty)
         {
             Log(L.T("Sperren beim Programmstart ist eingeschaltet.", "Locking at program start is switched on."));
-            await LockAll(false);
+            await LockAll(false);   // reads the status itself: a click in between must not take its place
         }
+        else await Refresh();
         await Task.WhenAll(auto, updateCheck);
     }
 
@@ -341,15 +349,26 @@ public sealed class Model : Observable
             await CloseAfterLock();
     }
 
+    /// <summary>The drives may have been opened or unplugged outside the program since the last check.</summary>
+    async Task ReadNow()
+    {
+        SetBusy(L.T("Prüfe den Status", "Checking the status"));
+        await ReadAll();
+        SetBusy("");
+    }
+
     public async Task LockAll(bool ask = true)
     {
         if (await Exclusive(async ct =>
         {
             if (Empty) { Tell(L.T("Noch kein Laufwerk hinzugefügt", "No drive added yet"), "", Tone.Warn); return false; }
-            var targets = Drives.Where(d => !d.Locked).ToList();
+            await ReadNow();
+            var missing = Drives.Where(d => d.Missing).ToList();
+            if (missing.Count > 0) Log(L.T($"{Letters(missing)} übersprungen, nicht angeschlossen.", $"{Letters(missing)} skipped, not connected."));
+            var targets = Drives.Where(d => !d.Locked && !d.Missing).ToList();
             if (targets.Count == 0)
             {
-                if (ask) Tell(L.T("Alle Laufwerke sind schon gesperrt", "All drives are already locked"), "", Tone.Ok);
+                if (ask) Tell(missing.Count == Drives.Count ? L.T("Kein verwaltetes Laufwerk ist angeschlossen", "No managed drive is connected") : missing.Count > 0 ? L.T("Alle angeschlossenen Laufwerke sind schon gesperrt", "All connected drives are already locked") : L.T("Alle Laufwerke sind schon gesperrt", "All drives are already locked"), "", missing.Count == Drives.Count ? Tone.Neutral : Tone.Ok);
                 return !ask;
             }
             return (!ask || shell.Confirm(targets.Count == 1 ? L.T($"{targets[0].Letter} jetzt sperren?", $"Lock {targets[0].Letter} now?") : L.T($"{targets.Count} Laufwerke sperren?", $"Lock {targets.Count} drives?"),
@@ -393,6 +412,7 @@ public sealed class Model : Observable
 
     public Task UnlockAll() => Exclusive(async _ =>
     {
+        await ReadNow();
         var targets = Drives.Where(d => d.Locked).ToList();
         if (targets.Count == 0) { Tell(L.T("Kein verwaltetes Laufwerk ist gesperrt", "No managed drive is locked"), "", Tone.Neutral); return false; }
         return await Unlock(targets);
@@ -402,6 +422,7 @@ public sealed class Model : Observable
     async Task<bool> Unlock(List<DriveItem> targets)
     {
         var done = new List<DriveItem>();
+        bool failed = false;
         foreach (var d in targets)
         {
             string? error = null;
@@ -413,7 +434,9 @@ public sealed class Model : Observable
                 SetBusy(L.T($"Entsperre {d.Letter}", $"Unlocking {d.Letter}"), L.T($"{done.Count + 1} von {targets.Count}", $"{done.Count + 1} of {targets.Count}"), (double)done.Count / targets.Count);
                 Log(L.T($"Entsperre {d.Letter} …", $"Unlocking {d.Letter} …"));
                 error = await drives.Unlock(d.Letter, password);
-                if (error is not null) Log(L.T($"{d.Letter} nicht entsperrt. {error}", $"{d.Letter} not unlocked. {error}"), Tone.Error);
+                if (error is null) continue;
+                failed = true;
+                Log(L.T($"{d.Letter} nicht entsperrt. {error}", $"{d.Letter} not unlocked. {error}"), Tone.Error);
             } while (error is not null);
             d.State = LockState.Unlocked;   // BitLocker reported success
             lockedLetters.Remove(d.Letter);
@@ -422,7 +445,7 @@ public sealed class Model : Observable
             done.Add(d);
         }
         end:
-        await ReadVolumes();
+        await (failed ? ReadAll() : ReadVolumes());   // after a failure the drive may be gone
         if (done.Count > 0) Tell(done.Count == 1 ? L.T($"{done[0].Letter} entsperrt", $"{done[0].Letter} unlocked") : L.T($"{done.Count} Laufwerke entsperrt", $"{done.Count} drives unlocked"), done.Count == 1 ? "" : L.T($"{Letters(done)} sind offen.", $"{Letters(done)} are open."), Tone.Ok);
         return done.Count == targets.Count;
     }
@@ -438,7 +461,7 @@ public sealed class Model : Observable
         if (!Settings.AutoClose) return;
         int mine = actions;
         await updateCheck;
-        if (mine != actions) return;
+        if (mine != actions || !Settings.AutoClose) return;
         if (HasUpdate) { Log(L.T("Automatisches Schließen ausgesetzt: ein Update liegt bereit.", "Automatic closing paused: an update is ready.")); return; }
         int seconds = Settings.AutoCloseSeconds;
         Log(L.T($"Schließt in {new Delay(seconds).Text}.", $"Closing in {new Delay(seconds).Text}."));
@@ -449,6 +472,8 @@ public sealed class Model : Observable
             {
                 SetBusy(L.T("Schließt gleich", "Closing soon"), left == 1 ? L.T("noch 1 Sekunde", "1 second left") : L.T($"noch {left} Sekunden", $"{left} seconds left"), 1 - (double)left / seconds, cancel: true);
                 await Task.Delay(SecondMs, cts.Token);
+                if (cts.IsCancellationRequested) return;   // cancelled just when the second was over
+                if (!Settings.AutoClose || HasUpdate) { StopClosing(); return; }
             }
         }
         catch (OperationCanceledException) { return; }
@@ -472,13 +497,16 @@ public sealed class Model : Observable
         set
         {
             if (value == Settings.AutoLockOnStart) return;
+            StopClosing();
             if (!value || shell.Confirm(L.T("Beim Programmstart sperren?", "Lock at program start?"), L.T("Gimbo Locker sperrt dann nach jedem Start alle verwalteten Laufwerke. Offene Zugriffe werden dabei getrennt.", "Gimbo Locker then locks all managed drives after every start. Open files are cut off."), L.T("Einschalten", "Switch on"), Tone.Warn))
                 Settings.AutoLockOnStart = value;
             Raise();
         }
     }
 
-    bool autostartOn;
+    bool autostartOn, autostartReady;
+    /// <summary>Off while the task is read or changed: a second click in that time would get lost.</summary>
+    public bool AutostartReady { get => autostartReady; private set => Set(ref autostartReady, value); }
     public bool AutostartOn
     {
         get => autostartOn;
@@ -488,12 +516,15 @@ public sealed class Model : Observable
     async Task ReadAutostart()
     {
         autostartOn = await autostart.Read();
+        AutostartReady = true;
         Raise(nameof(AutostartOn));
     }
 
     async Task SetAutostart(bool on)
     {
         await Task.Yield();   // let the switch finish its click before a dialog comes up
+        StopClosing();
+        AutostartReady = false;
         if (on && !autostart.Allowed)
             shell.Info(L.T("Mit Windows starten geht nur mit dem Setup", "Start with Windows needs the setup version"), L.T("Die portable EXE liegt in einem Ordner, in den auch Programme ohne Adminrechte schreiben dürfen.", "The portable EXE is in a folder that programs without administrator rights can write to."));
         else if (await autostart.Set(on) is { } error)
@@ -506,6 +537,7 @@ public sealed class Model : Observable
             autostartOn = on;
             Log(on ? L.T("Autostart eingerichtet (Aufgabenplanung, mit Adminrechten).", "Autostart set up (Task Scheduler, with administrator rights).") : L.T("Autostart entfernt.", "Autostart removed."));
         }
+        AutostartReady = true;
         Raise(nameof(AutostartOn));
     }
 
@@ -568,6 +600,13 @@ public sealed class Model : Observable
         }
     }
 
+    /// <summary>The silent setup gave up and started this program again (see DeinitializeSetup in GimboLocker.iss).</summary>
+    public void SetupFailed()
+    {
+        Log(L.T("Update fehlgeschlagen: Das Setup wurde nicht fertig. Die bisherige Version läuft weiter.", "Update failed: the setup did not finish. The previous version goes on."), Tone.Error);
+        Tell(L.T("Update fehlgeschlagen", "Update failed"), L.T("Das Setup wurde nicht fertig. Bitte noch einmal versuchen oder das Setup von GitHub laden.", "The setup did not finish. Please try again or download the setup from GitHub."), Tone.Error);
+    }
+
     public Task InstallUpdate() => Exclusive(async ct =>
     {
         if (update is not { } release) return false;
@@ -589,7 +628,7 @@ public sealed class Model : Observable
             {
                 var newExe = await AppUpdate.PrepareAsync(http, release, exe, progress, ct);
                 AppUpdate.Swap(exe, newExe);
-                next = () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "--updated") { UseShellExecute = false })?.Dispose();
+                next = () => AppUpdate.StartSwapped(exe);
             }
             Log(L.T("Update geprüft, Gimbo Locker startet neu …", "Update checked, Gimbo Locker restarts …"), Tone.Ok);
             shell.Quit(next);

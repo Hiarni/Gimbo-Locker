@@ -20,6 +20,15 @@ static class SelfTest
         var ps = Shell.PowerShell("'RESULT:' + (($env:GL_PW.ToCharArray() | % { [int]$_ }) -join ',')", ("GL_PW", probe)).GetAwaiter().GetResult();
         Check(ps.Output.Contains("RESULT:" + string.Join(",", probe.Select(c => (int)c))), "PowerShell-Übergabe verfälscht Zeichen: " + ps.Output.Trim());
 
+        ps = Shell.PowerShell("'RESULT:' + [char]228").GetAwaiter().GetResult();
+        Check(ps.Output.Contains("RESULT:ä"), "PowerShell-Ausgabe verfälscht Umlaute: " + ps.Output.Trim());
+        // an error must not count as done, and a hanging program ends
+        ps = Shell.PowerShell(Autostart.OkOnlyIfDone("Get-Item 'C:\\gibt es nicht'")).GetAwaiter().GetResult();
+        Check(!ps.Output.Contains("RESULT:ok") && Shell.PowerShell(Autostart.OkOnlyIfDone("$x = 1")).GetAwaiter().GetResult().Output.Contains("RESULT:ok"), "Autostart: Fehler gilt als Erfolg: " + ps.Output.Trim());
+        (int limit, Shell.TimeoutMs) = (Shell.TimeoutMs, 1000);
+        Check(Shell.PowerShell("Start-Sleep 20").GetAwaiter().GetResult().ExitCode == -1, "Hängendes Programm wird nicht beendet");
+        Shell.TimeoutMs = limit;
+
         // the update takes only a package signed with the Gimbo key for exactly this version
         const string zip = "Gimbo-Locker-v9.9.9-Portable-win-x64.zip", sha = "301ccbf06636fbedc6fc471d684a54c0501c252c2ab2c17127b13a3fd33afe9d";
         const string good = "0JPjfQ8eQqg/Wuj9rcDgIkXnf6W0/9+Mpibd8b950PYdsHVDgBPS3Z62erVyAJEtSqlBlnwFw7g1cb3TlxmX9Q==";
@@ -38,6 +47,7 @@ static class SelfTest
         Check(Autostart.IsMine(TaskXml(me.ToUpperInvariant())), "Autostart: Groß-/Kleinschreibung trennt das eigene Konto");
         Check(WindowsIdentity.GetCurrent().User?.Value is not { } sid || Autostart.IsMine(TaskXml(sid)), "Autostart: eigene SID nicht erkannt");
         Check(!Autostart.IsMine(TaskXml(me + "2")), "Autostart: fremdes Konto gilt als eigenes");
+        Check(Autostart.IsEnabled("<Settings><Enabled>true</Enabled></Settings>") && !Autostart.IsEnabled("<Settings><Enabled>false</Enabled></Settings>"), "Autostart: ausgeschaltete Aufgabe gilt als an");
         Check(!Autostart.IsMine(TaskXml("S-1-5-18")), "Autostart: SYSTEM gilt als eigenes Konto");
 
         // the setup is judged by its own signature (a throwaway key stands in for the Gimbo key)
@@ -73,6 +83,26 @@ static class SelfTest
             old.IconsOnly = true;
             store.SaveSettings(old);
             Check(store.LoadSettings() is { IconsOnly: true, AutoCloseSeconds: 30 }, "Einstellungen: Speichern verliert Werte");
+            // a damaged file is kept before the next save replaces it
+            var list = Path.Combine(folder, "volumes.json");
+            File.WriteAllText(list, "[\"D:\",");
+            store = new Store(folder);
+            try { store.LoadDrives(); } catch (JsonException) { }
+            store.SaveDrives(["E:"]);
+            Check(store.LoadDrives() is ["E:"] && File.Exists(list + ".bad") && File.ReadAllText(list + ".bad") == "[\"D:\",", "Laufwerksliste: beschädigte Datei wird ohne Kopie überschrieben");
+            // modules from the user's folders must not get into a PowerShell with administrator rights
+            Directory.CreateDirectory(Path.Combine(folder, "Fake"));
+            File.WriteAllText(Path.Combine(folder, "Fake", "Fake.psm1"), "function Get-CimInstance { 'FAKE' }");
+            ps = Shell.PowerShell("'RESULT:' + (Get-Command Get-CimInstance).Source", ("PSModulePath", folder)).GetAwaiter().GetResult();
+            // a new EXE that does not start: the old one comes back
+            var exe = Path.Combine(folder, "app.exe");
+            File.WriteAllText(exe, "alt");
+            File.WriteAllText(exe + ".new", "neu");
+            AppUpdate.Swap(exe, exe + ".new");
+            bool refused = false;
+            try { AppUpdate.StartSwapped(exe); } catch (System.ComponentModel.Win32Exception) { refused = true; }
+            Check(refused && File.ReadAllText(exe) == "alt", "Update: alte EXE kommt nach gescheitertem Start nicht zurück");
+            Check(ps.Output.Contains("RESULT:CimCmdlets"), "PowerShell lädt Module aus fremden Ordnern: " + ps.Output.Trim());
         }
         finally { Directory.Delete(folder, true); }
 
@@ -136,13 +166,59 @@ static class SelfTest
         m.CancelCommand.Execute(null);
         await round;
         check(s.Closed == 1 && !m.ShowBusy, "Automatisches Schließen: Abbrechen wirkt nicht");
+        d.States["D:"] = LockState.Unlocked;
+        round = m.LockAll();
+        for (int i = 0; i < 200 && !m.CanCancel; i++) await Task.Delay(5);
+        m.Settings.AutoClose = false;
+        await round;
+        check(s.Closed == 1 && !m.ShowBusy, "Automatisches Schließen: läuft trotz Ausschalten weiter");
+        m.Settings.AutoClose = true;
+        round = m.LockAll(false);
+        for (int i = 0; i < 200 && !m.CanCancel; i++) await Task.Delay(5);
+        m.LockOnStart = true;
+        await round;
+        check(s.Closed == 1 && !m.ShowBusy, "Automatisches Schließen: läuft trotz offener Rückfrage weiter");
+
+        // a drive opened outside the program is locked too, whatever the last check said
+        (m, d, s) = await New("D:");
+        d.States["D:"] = LockState.Locked;
+        await m.Refresh();
+        d.States["D:"] = LockState.Unlocked;
+        await m.LockAll();
+        check(d.States["D:"] == LockState.Locked, "Sperren: außerhalb entsperrtes Laufwerk bleibt offen");
+
+        // an unplugged drive is skipped and does not keep the program open
+        (m, d, s) = await New("D:", "E:");
+        d.States.Remove("E:");   // LockAll reads the status again
+        m.Settings.AutoClose = true;
+        m.Settings.AutoCloseSeconds = 1;
+        await m.LockAll();
+        check(s.Closed == 1 && m.Drives[0].Locked && m.LogLines.All(l => l.Tone != Tone.Error), "Sperren: abgezogenes Laufwerk gilt als Fehlschlag");
+        d.States["E:"] = LockState.Locked;
+        await m.Refresh();
+        d.States.Remove("E:");
+        s.Passwords = new(["falsch", null]);
+        await m.Unlock(m.Drives[1]);
+        check(m.Drives[1].State == LockState.Unknown, "Entsperren: abgezogenes Laufwerk steht weiter als gesperrt da");
+
+        // a click during the first check must not cancel the lock at program start
+        (m, d, s) = await New("D:");
+        m.Settings.AutoLockOnStart = true;
+        m.Settings.CheckUpdates = false;
+        d.Delay = 60;
+        s.Yes = false;
+        var start = m.Start();
+        await m.Remove(m.Drives[0]);
+        await start;
+        check(m.AllLocked, "Sperren beim Start: entfällt nach einem Klick während der ersten Prüfung");
     }
 
     sealed class FakeDrives : IDrives
     {
         public Dictionary<string, LockState> States = [];
         public string Refuse = "";
-        public Task<(Dictionary<string, LockState>, string?)> ReadStates() => Task.FromResult((new Dictionary<string, LockState>(States), (string?)null));
+        public int Delay;
+        public async Task<(Dictionary<string, LockState>, string?)> ReadStates() { if (Delay > 0) await Task.Delay(Delay); return (new(States), null); }
         public Task<string> Lock(string drive) { if (drive != Refuse) States[drive] = LockState.Locked; return Task.FromResult(""); }
         public Task<string?> Unlock(string drive, string password)
         {

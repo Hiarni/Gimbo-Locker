@@ -211,6 +211,22 @@ static partial class AppUpdate
         catch { File.Move(old, exePath); throw; }
     }
 
+    /// <summary>Starts the new EXE after <see cref="Swap"/>; if Windows refuses (e.g. a virus scanner), the old one comes back.</summary>
+    public static void StartSwapped(string exePath)
+    {
+        try { Process.Start(new ProcessStartInfo(exePath, "--updated") { UseShellExecute = false })?.Dispose(); }
+        catch
+        {
+            try
+            {
+                File.Move(exePath, exePath + ".new", true);
+                File.Move(exePath + ".old", exePath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }   // the reason of the failed start counts
+            throw;
+        }
+    }
+
     /// <summary>Leftovers of an update. A file still in use (the setup that just started this version) stays for the next time.</summary>
     public static void CleanupOld(string exePath)
     {

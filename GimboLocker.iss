@@ -72,7 +72,7 @@ Filename: "{app}\{#AppExeName}"; Parameters: "--updated"; Flags: nowait runascur
 
 [UninstallRun]
 ; the autostart tasks (one per Windows account) would otherwise point to a deleted file
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ""Get-ScheduledTask -TaskName 'Gimbo Locker*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false"""; Flags: runhidden; RunOnceId: "RemoveAutostartTask"
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ""$env:PSModulePath = $PSHOME + '\Modules'; Get-ScheduledTask -TaskName 'Gimbo Locker*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false"""; Flags: runhidden; RunOnceId: "RemoveAutostartTask"
 
 [UninstallDelete]
 ; leftovers of an update
@@ -81,7 +81,28 @@ Type: files; Name: "{app}\{#AppExeName}.new"
 Type: files; Name: "{app}\.gimbo-update-*"
 
 [Code]
+var
+  Installed: Boolean;
+
 function IsAppUpdate: Boolean;
 begin
   Result := ExpandConstant('{param:AppUpdate|0}') = '1';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    Installed := True;
+end;
+
+{ A silent update that gives up shows nothing: start the previous version again, it reports the failure.
+  The update lies next to the program; the app constant is not known yet when the setup stops early. }
+procedure DeinitializeSetup();
+var
+  Exe: String;
+  Code: Integer;
+begin
+  Exe := ExtractFilePath(ExpandConstant('{srcexe}')) + '{#AppExeName}';
+  if IsAppUpdate and not Installed and FileExists(Exe) then
+    Exec(Exe, '--updated --update-failed', '', SW_SHOW, ewNoWait, Code);
 end;

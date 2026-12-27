@@ -36,6 +36,7 @@ public partial class App : Application, IShell
         MainWindow = window = NewWindow();
         tray = new Tray(model, Open, Leave);
         if (!model.Settings.StartMinimized || updated) window.Show();
+        if (args.Contains("--update-failed")) model.SetupFailed();
         _ = model.Start();
     }
 
