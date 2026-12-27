@@ -228,7 +228,6 @@ public sealed class Model : Observable
 
     async Task<bool> Exclusive(Func<CancellationToken, Task<bool>> action)
     {
-        actions++;
         StopClosing();   // a new action (e.g. a password prompt) must not be closed away
         if (Working) { Tell(L.T("Bitte kurz warten", "One moment"), L.T("Es läuft noch eine Aktion.", "Another action is still running."), Tone.Warn); return false; }
         Working = true;
@@ -254,9 +253,12 @@ public sealed class Model : Observable
 
     // ---- start
 
-    public async Task Start()
+    /// <param name="setupFailed">the silent setup gave up and started this program again (see DeinitializeSetup in GimboLocker.iss)</param>
+    public async Task Start(bool setupFailed = false)
     {
         Log(L.T("Gimbo Locker gestartet. Administratorrechte aktiv.", "Gimbo Locker started. Administrator rights active."));
+        stayOpen = setupFailed;
+        if (setupFailed) Log(L.T("Update fehlgeschlagen: Das Setup wurde nicht fertig. Die bisherige Version läuft weiter.", "Update failed: the setup did not finish. The previous version goes on."), Tone.Error);
         var auto = ReadAutostart();
         // check before the start lock: with "nach dem Sperren schließen" the window would be gone before the check
         if (Settings.CheckUpdates) updateCheck = CheckForUpdate(false);
@@ -268,6 +270,9 @@ public sealed class Model : Observable
             await LockAll(false);   // reads the status itself: a click in between must not take its place
         }
         else await Refresh();
+        if (setupFailed)   // last, otherwise the message about the lock would replace it
+            Tell(L.T("Update fehlgeschlagen", "Update failed"), L.T("Das Setup wurde nicht fertig. Bitte noch einmal versuchen oder das Setup von GitHub laden.", "The setup did not finish. Please try again or download the setup from GitHub."), Tone.Error);
+        stayOpen = false;
         await Task.WhenAll(auto, updateCheck);
     }
 
@@ -453,12 +458,13 @@ public sealed class Model : Observable
     // ---- close after locking
 
     CancellationTokenSource? closing;
+    bool stayOpen;   // there is something to report first
     int actions;   // counts actions: a countdown belongs to the one before it
     internal int SecondMs = 1000;   // shorter in the self-test
 
     async Task CloseAfterLock()
     {
-        if (!Settings.AutoClose) return;
+        if (!Settings.AutoClose || stayOpen) return;
         int mine = actions;
         await updateCheck;
         if (mine != actions || !Settings.AutoClose) return;
@@ -483,6 +489,7 @@ public sealed class Model : Observable
 
     void StopClosing()
     {
+        actions++;   // also a countdown that still waits for the update check
         if (closing is null) return;
         closing.Cancel();
         closing = null;
@@ -543,7 +550,7 @@ public sealed class Model : Observable
 
     // ---- updates
 
-    Task updateCheck = Task.CompletedTask;
+    internal Task updateCheck = Task.CompletedTask;
     AppRelease? update;
     bool searching;
     string updateHint = "";
@@ -598,13 +605,6 @@ public sealed class Model : Observable
             searching = false;
             Raise(nameof(CanSearch));
         }
-    }
-
-    /// <summary>The silent setup gave up and started this program again (see DeinitializeSetup in GimboLocker.iss).</summary>
-    public void SetupFailed()
-    {
-        Log(L.T("Update fehlgeschlagen: Das Setup wurde nicht fertig. Die bisherige Version läuft weiter.", "Update failed: the setup did not finish. The previous version goes on."), Tone.Error);
-        Tell(L.T("Update fehlgeschlagen", "Update failed"), L.T("Das Setup wurde nicht fertig. Bitte noch einmal versuchen oder das Setup von GitHub laden.", "The setup did not finish. Please try again or download the setup from GitHub."), Tone.Error);
     }
 
     public Task InstallUpdate() => Exclusive(async ct =>

@@ -28,9 +28,12 @@ public sealed class BitLockerDrives : IDrives
     {
         var result = await Shell.PowerShell("Get-CimInstance -Namespace root/CIMV2/Security/MicrosoftVolumeEncryption -ClassName Win32_EncryptableVolume | " +
             "Where-Object DriveLetter | ForEach-Object { 'STATE:' + $_.DriveLetter + '=' + (Invoke-CimMethod -InputObject $_ -MethodName GetLockStatus).LockStatus }");
-        var found = Regex.Matches(result.Output, @"STATE:([A-Z]:)=(\d)").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value == "1" ? LockState.Locked : LockState.Unlocked);
+        var found = ParseStates(result.Output);
         return (found, found.Count == 0 ? Shell.Trim(result.Output) : null);
     }
+
+    internal static Dictionary<string, LockState> ParseStates(string output) =>
+        Regex.Matches(output, @"STATE:([A-Z]:)=(\d)").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value == "1" ? LockState.Locked : LockState.Unlocked);
 
     public async Task<string> Lock(string drive) => Shell.Trim((await Shell.Run(Shell.System("manage-bde.exe"), $"-lock {drive} -ForceDismount")).Output);
 
@@ -41,8 +44,13 @@ public sealed class BitLockerDrives : IDrives
             $"$v = Get-CimInstance -Namespace root/CIMV2/Security/MicrosoftVolumeEncryption -ClassName Win32_EncryptableVolume -Filter \"DriveLetter='{drive}'\"\n" +
             "if ($v) { 'RESULT:' + (Invoke-CimMethod -InputObject $v -MethodName UnlockWithPassphrase -Arguments @{ PassPhrase = $env:GL_PW }).ReturnValue } else { 'RESULT:no-volume' }",
             ("GL_PW", password));
-        var m = Regex.Match(result.Output, @"RESULT:(\S+)");
-        if (!m.Success) return L.T("Entsperren fehlgeschlagen. ", "Unlocking failed. ") + Shell.Trim(result.Output);
+        return UnlockError(result.Output);
+    }
+
+    internal static string? UnlockError(string output)
+    {
+        var m = Regex.Match(output, @"RESULT:(\S+)");
+        if (!m.Success) return L.T("Entsperren fehlgeschlagen. ", "Unlocking failed. ") + Shell.Trim(output);
         return m.Groups[1].Value switch
         {
             "0" => null,

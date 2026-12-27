@@ -53,8 +53,9 @@ Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; GroupDescription: "{cm
 
 [Files]
 ; the DLLs lie next to the EXE: a program with administrator rights must not load them from %TEMP%
-Source: "publish-setup\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+; the EXE comes last: if a DLL cannot be replaced, the old version stays and offers the update again
 Source: "publish-setup\*.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "publish-setup\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [InstallDelete]

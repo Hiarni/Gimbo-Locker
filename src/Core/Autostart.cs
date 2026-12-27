@@ -15,16 +15,15 @@ public sealed class Autostart(string exe)
     /// <summary>The task scheduler is the truth (it can be changed outside the program). Takes over this account's shared task.</summary>
     public async Task<bool> Read()
     {
-        var task = await Query(TaskName);
-        if (task.ExitCode == 0) return IsEnabled(task.Output);
-        var old = await Query(OldTaskName);
+        var (task, old) = (await Query(TaskName), await Query(OldTaskName));
         oldTaskMine = old.ExitCode == 0 && IsMine(old.Output);
-        if (!oldTaskMine || !IsEnabled(old.Output)) return false;
-        if (!Allowed) return true;
-        if (await Set(true) is not null) return true;
-        await Shell.Run(Shell.System("schtasks.exe"), $"/Delete /TN \"{OldTaskName}\" /F");
-        oldTaskMine = false;
-        return true;
+        bool on = IsEnabled(task.ExitCode == 0 ? task.Output : old.Output);
+        if (!oldTaskMine) return task.ExitCode == 0 && on;
+        if (!Allowed) return on;   // only the installed program changes anything here, never the self-test or a portable EXE
+        if (task.ExitCode != 0 && (!on || await Set(true) is not null)) return on;
+        // also when a former takeover ended between the two steps
+        oldTaskMine = (await Shell.Run(Shell.System("schtasks.exe"), $"/Delete /TN \"{OldTaskName}\" /F")).ExitCode != 0;
+        return on;
     }
 
     static Task<(int ExitCode, string Output)> Query(string name) => Shell.Run(Shell.System("schtasks.exe"), $"/Query /TN \"{name}\" /XML");
@@ -32,17 +31,18 @@ public sealed class Autostart(string exe)
     /// <summary>null = done, otherwise the reason. The task stores the EXE path.</summary>
     public async Task<string?> Set(bool on)
     {
-        var result = await Shell.PowerShell(OkOnlyIfDone(on
+        var result = await Shell.PowerShell(Script(on, oldTaskMine), ("GL_EXE", exe), ("GL_TASK", TaskName));
+        return result.Output.Contains("RESULT:ok") ? null : Shell.Trim(result.Output);
+    }
+
+    internal static string Script(bool on, bool oldTaskToo) => OkOnlyIfDone(on
             ? "$u = \"$env:USERDOMAIN\\$env:USERNAME\"; " +
               "$a = New-ScheduledTaskAction -Execute $env:GL_EXE; " +
               "$t = New-ScheduledTaskTrigger -AtLogOn -User $u; " +
               "$p = New-ScheduledTaskPrincipal -UserId $u -LogonType Interactive -RunLevel Highest; " +
               "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit 0; " +
               "Register-ScheduledTask -TaskName $env:GL_TASK -Action $a -Trigger $t -Principal $p -Settings $s -Force | Out-Null"
-            : $"Get-ScheduledTask -TaskName $env:GL_TASK{(oldTaskMine ? $", '{OldTaskName}'" : "")} -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false"),
-            ("GL_EXE", exe), ("GL_TASK", TaskName));
-        return result.Output.Contains("RESULT:ok") ? null : Shell.Trim(result.Output);
-    }
+            : $"Get-ScheduledTask -TaskName $env:GL_TASK{(oldTaskToo ? $", '{OldTaskName}'" : "")} -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false");
 
     /// <summary>One line, because PowerShell runs stdin line by line and goes on after an error.</summary>
     internal static string OkOnlyIfDone(string script) => $"try {{ $ErrorActionPreference = 'Stop'; {script}; 'RESULT:ok' }} catch {{ $_.Exception.Message }}";

@@ -62,6 +62,15 @@ static class SelfTest
             Check(Changelog.ReleasePoints(release?.Notes, true) is ["Neu eins"] && Changelog.ReleasePoints(release?.Notes, false) is ["New one"], "Update: Neuerungen falsch gelesen");
         }
 
+        // what Windows answers about the drives
+        Check(BitLockerDrives.ParseStates("STATE:C:=0\r\nSTATE:D:=1\r\nSTATE:E:=\r\n") is { Count: 2 } states && states["C:"] == LockState.Unlocked && states["D:"] == LockState.Locked, "BitLocker: Status falsch gelesen");
+        Check(BitLockerDrives.UnlockError("RESULT:0") is null && new[] { "RESULT:2150694951", "RESULT:2150694963", "RESULT:no-volume", "RESULT:", "" }.All(o => BitLockerDrives.UnlockError(o) is not null), "BitLocker: gescheitertes Entsperren gilt als Erfolg");
+
+        // administrator autostart only from Program Files, and both scripts report errors
+        string programs = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        Check(new Autostart(programs + @"\Gimbo Locker\GimboLocker.exe").Allowed && !new Autostart(programs + @"Fake\GimboLocker.exe").Allowed && !new Autostart(@"C:\Users\x\Downloads\GimboLocker.exe").Allowed, "Autostart: Ordner falsch beurteilt");
+        Check(new[] { Autostart.Script(true, false), Autostart.Script(false, true) }.All(s => s == Autostart.OkOnlyIfDone(s["try { $ErrorActionPreference = 'Stop'; ".Length..s.IndexOf("; 'RESULT:ok' }")])), "Autostart: Skript meldet Fehler nicht");
+
         // both changelogs are inside and start with this version
         foreach (var language in new[] { UiLanguage.German, UiLanguage.English })
         {
@@ -94,6 +103,16 @@ static class SelfTest
             Directory.CreateDirectory(Path.Combine(folder, "Fake"));
             File.WriteAllText(Path.Combine(folder, "Fake", "Fake.psm1"), "function Get-CimInstance { 'FAKE' }");
             ps = Shell.PowerShell("'RESULT:' + (Get-Command Get-CimInstance).Source", ("PSModulePath", folder)).GetAwaiter().GetResult();
+            // unsigned is not even loaded, damaged is thrown away
+            var target = Directory.CreateDirectory(Path.Combine(folder, "update")).FullName;
+            foreach (bool signed in new[] { false, true })
+            {
+                var server = new FakeServer();
+                string? reason = null;
+                try { AppUpdate.PrepareAsync(new HttpClient(server), new(new(9, 9, 9), new(new("https://github.com/x.zip"), sha, signed), null, null), Path.Combine(target, "app.exe"), new Progress<double>(), default).GetAwaiter().GetResult(); }
+                catch (InvalidOperationException ex) { reason = ex.Message; }
+                Check(reason?.Contains(signed ? "Prüfsumme" : "Signatur") == true && server.Asked == (signed ? 1 : 0) && Directory.GetFiles(target).Length == 0, $"Update: {(signed ? "beschädigtes" : "unsigniertes")} Paket wird angenommen");
+            }
             // a new EXE that does not start: the old one comes back
             var exe = Path.Combine(folder, "app.exe");
             File.WriteAllText(exe, "alt");
@@ -187,6 +206,13 @@ static class SelfTest
         await m.LockAll();
         check(d.States["D:"] == LockState.Locked, "Sperren: außerhalb entsperrtes Laufwerk bleibt offen");
 
+        d.States["D:"] = LockState.Unlocked;
+        await m.Refresh();
+        d.States["D:"] = LockState.Locked;
+        s.Passwords = new(["richtig"]);
+        await m.UnlockAll();
+        check(d.States["D:"] == LockState.Unlocked, "Entsperren: außerhalb gesperrtes Laufwerk wird übersehen");
+
         // an unplugged drive is skipped and does not keep the program open
         (m, d, s) = await New("D:", "E:");
         d.States.Remove("E:");   // LockAll reads the status again
@@ -201,6 +227,25 @@ static class SelfTest
         await m.Unlock(m.Drives[1]);
         check(m.Drives[1].State == LockState.Unknown, "Entsperren: abgezogenes Laufwerk steht weiter als gesperrt da");
 
+        // a question that comes up before the countdown, while the update check is still running
+        (m, d, s) = await New("D:");
+        m.Settings.AutoClose = true;
+        m.Settings.AutoCloseSeconds = 1;
+        var search = new TaskCompletionSource();
+        m.updateCheck = search.Task;
+        round = m.LockAll();
+        m.LockOnStart = true;
+        search.SetResult();
+        await round;
+        check(m.AllLocked && s.Closed == 0, "Automatisches Schließen: beginnt hinter einer Rückfrage");
+
+        // the failed setup is reported after the lock and keeps the program open
+        (m, d, s) = await New("D:");
+        m.Settings.AutoClose = m.Settings.AutoLockOnStart = true;
+        m.Settings.CheckUpdates = false;
+        await m.Start(setupFailed: true);
+        check(m.AllLocked && s.Closed == 0 && m.Notice.StartsWith("Update fehlgeschlagen"), "Update: gescheitertes Setup wird nicht gemeldet");
+
         // a click during the first check must not cancel the lock at program start
         (m, d, s) = await New("D:");
         m.Settings.AutoLockOnStart = true;
@@ -211,6 +256,12 @@ static class SelfTest
         await m.Remove(m.Drives[0]);
         await start;
         check(m.AllLocked, "Sperren beim Start: entfällt nach einem Klick während der ersten Prüfung");
+    }
+
+    sealed class FakeServer : HttpMessageHandler
+    {
+        public int Asked;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) { Asked++; return Task.FromResult(new HttpResponseMessage { Content = new StringContent("kein Paket") }); }
     }
 
     sealed class FakeDrives : IDrives
