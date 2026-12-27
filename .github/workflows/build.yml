@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -101,7 +103,12 @@ jobs:
             echo "| \`$zip\` | \`$(sha256sum "$zip" | cut -d' ' -f1)\` |"
           } >> notes.md
           # a rerun replaces files and notes of the draft: sign again afterwards
-          if gh release view "$tag" --json tagName >/dev/null 2>&1; then
+          # the tag query above can fail for other reasons (network): never touch a published release
+          draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || true)
+          if [ "$draft" = false ]; then
+            echo "::notice::$tag is published already - nothing changed."
+            exit 0
+          elif [ "$draft" = true ]; then
             gh release upload "$tag" "$setup" "$zip" --clobber
             gh release edit "$tag" --notes-file notes.md --draft=true
           else
