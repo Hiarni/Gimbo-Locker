@@ -21,12 +21,14 @@ public sealed class Tray : IDisposable
     TrayCard? card;
     ContextMenu? menu;
     DateTime lastDouble;
+    bool cardWasOpen;   // when the mouse button went down: the click that closes the card must not open it again
 
     public Tray(Model model, Action<string?, string?> open, Action exit)
     {
         (this.model, this.open, this.exit) = (model, open, exit);
         using var ico = Application.GetResourceStream(new Uri("/assets/gimbo-locker.ico", UriKind.Relative)).Stream;
         icon = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(ico, Forms.SystemInformation.SmallIconSize), Visible = true };
+        icon.MouseDown += (_, _) => cardWasOpen = card is { IsVisible: true } || card is not null && (DateTime.UtcNow - card.HiddenAt).TotalMilliseconds < 400;
         icon.MouseClick += (_, e) =>
         {
             if (e.Button == Forms.MouseButtons.Left) ToggleCard();
@@ -51,6 +53,7 @@ public sealed class Tray : IDisposable
 
     void ToggleCard()
     {
+        if (cardWasOpen) { card?.Dismiss(); return; }
         var cursor = Forms.Cursor.Position;
         // the first click of a double click must not flash the card: wait a little
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Forms.SystemInformation.DoubleClickTime * 0.6) };
@@ -58,8 +61,7 @@ public sealed class Tray : IDisposable
         {
             timer.Stop();
             if ((DateTime.UtcNow - lastDouble).TotalMilliseconds < Forms.SystemInformation.DoubleClickTime * 2) return;
-            if (card is { IsVisible: true }) card.Dismiss();
-            else if (card is null || (DateTime.UtcNow - card.HiddenAt).TotalMilliseconds > 400) ShowCard(cursor);
+            ShowCard(cursor);
         };
         timer.Start();
     }
@@ -67,12 +69,18 @@ public sealed class Tray : IDisposable
     void ShowCard(System.Drawing.Point at)
     {
         model.RefreshIfOld();
-        (card ??= new TrayCard(model, () => open(null, null))).ShowAt(at);
+        if (card is null)
+        {
+            card = new TrayCard(model, () => open(null, null));
+            card.Closed += (_, _) => card = null;   // Alt+F4: a closed window cannot be shown again
+        }
+        card.ShowAt(at);
     }
 
     void ShowMenu()
     {
         card?.Dismiss();
+        model.RefreshIfOld();
         if (menu is { IsOpen: true }) menu.IsOpen = false;
         menu = BuildMenu();
         menu.Placement = PlacementMode.MousePoint;
@@ -101,7 +109,7 @@ public sealed class Tray : IDisposable
         m.Items.Add(Item(L.T("Laufwerke anzeigen", "Show drives"), SymbolRegular.HardDrive20, () => ShowCard(Forms.Cursor.Position)));
         m.Items.Add(new Separator());
         m.Items.Add(Item(L.T("Alle sperren", "Lock all"), SymbolRegular.LockClosed24, () => _ = model.LockAll(), model.Ready && !model.Empty));
-        m.Items.Add(Item(L.T("Alle entsperren …", "Unlock all …"), SymbolRegular.LockOpen24, () => _ = model.UnlockAll(), model.Ready && model.LockedCount > 0));
+        m.Items.Add(Item(L.T("Alle entsperren …", "Unlock all …"), SymbolRegular.LockOpen24, () => _ = model.UnlockAll(), model.Ready && !model.Empty));
         if (model.CanCancel) m.Items.Add(Item(L.T("Abbrechen", "Cancel"), SymbolRegular.Dismiss24, () => model.CancelCommand.Execute(null)));
         m.Items.Add(new Separator());
         m.Items.Add(model.HasUpdate

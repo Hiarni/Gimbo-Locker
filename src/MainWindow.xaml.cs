@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Shell;
 using System.Windows.Threading;
 using GimboLocker.Views;
@@ -13,6 +15,7 @@ public partial class MainWindow : Window
     readonly Model model;
     readonly Dictionary<string, UserControl> pages = [];
     readonly DispatcherTimer noticeTimer = new();
+    IInputElement? focused;   // before an action
 
     /// <summary>Set before closing for good; otherwise <see cref="Asked"/> decides.</summary>
     public bool ReallyClose { get; set; }
@@ -54,7 +57,17 @@ public partial class MainWindow : Window
             if (model.Notice == "") return;
             noticeTimer.Interval = TimeSpan.FromSeconds(model.NoticeTone == Tone.Error ? 20 : 10);
             noticeTimer.Start();
+            // screen readers: WPF does not report the new text by itself
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () => UIElementAutomationPeer.CreatePeerForElement(NoticeText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged));
         }
+        // an action disables the buttons, and a disabled one loses the keyboard focus
+        else if (e.PropertyName == nameof(Model.Working) && model.Working) focused = Keyboard.FocusedElement;
+        else if (e.PropertyName == nameof(Model.Working))
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+            {
+                if (IsActive && Keyboard.FocusedElement is null or Window && focused is UIElement { IsVisible: true, IsEnabled: true } last && GetWindow(last) == this) last.Focus();
+                focused = null;
+            });
     }
 
     void ShowPage()
@@ -82,11 +95,12 @@ public partial class MainWindow : Window
     void Close_Click(object sender, RoutedEventArgs e) => Close();
     void CloseNotice_Click(object sender, RoutedEventArgs e) => model.Notice = "";
 
-    void Exit_Click(object sender, RoutedEventArgs e)
+    // not Click: screen readers only select the entry
+    void Exit_Checked(object sender, RoutedEventArgs e) => Dispatcher.BeginInvoke(() =>
     {
         ((RadioButton)sender).IsChecked = false;
         ExitClicked?.Invoke();
-    }
+    });
 
     protected override void OnClosing(CancelEventArgs e)
     {

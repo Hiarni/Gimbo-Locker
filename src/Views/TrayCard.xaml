@@ -57,7 +57,7 @@
                                 <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="16" Style="{StaticResource Num}" Text="{Binding Letter}" />
                                 <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource Muted}" Text="{Binding StateText}" />
                                 <Grid Grid.Column="3" IsEnabled="{Binding Known}">
-                                    <Button Width="96" Height="28" Padding="0" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Content="{Binding Action}" FontSize="12.5" IsEnabled="{Binding DataContext.Ready, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource Ghost}" />
+                                    <Button Width="96" Height="28" Padding="0" AutomationProperties.Name="{Binding ActionName}" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Content="{Binding Action}" FontSize="12.5" IsEnabled="{Binding DataContext.Ready, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource Ghost}" />
                                 </Grid>
                             </Grid>
                         </DataTemplate>

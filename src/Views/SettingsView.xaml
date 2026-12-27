@@ -23,7 +23,7 @@
                 <TextBlock Style="{StaticResource GroupTitle}" Text="{local:T 'Start', 'Start'}" />
                 <c:SettingGroup>
                     <c:SettingCard Description="{local:T 'Mit Administratorrechten über die Aufgabenplanung, ohne Rückfrage von Windows. Nur mit der installierten Version (Setup).', 'With administrator rights through the Task Scheduler, without a prompt from Windows. Installed version (setup) only.'}" Header="{local:T 'Mit Windows starten', 'Start with Windows'}" Icon="Power24">
-                        <ui:ToggleSwitch IsChecked="{Binding AutostartOn}" />
+                        <ui:ToggleSwitch IsChecked="{Binding AutostartOn}" IsEnabled="{Binding AutostartReady}" />
                     </c:SettingCard>
                     <c:SettingCard Description="{local:T 'Das Fenster bleibt zu, das Symbol im Infobereich ist da', 'The window stays closed, the icon is in the notification area'}" Header="{local:T 'Minimiert starten', 'Start minimised'}" Icon="ArrowMinimize24">
                         <ui:ToggleSwitch IsChecked="{Binding Settings.StartMinimized}" />
@@ -68,7 +68,7 @@
                     <c:SettingCard Description="{local:T 'Sperrt nach dem Start alle verwalteten Laufwerke. Offene Zugriffe werden dabei getrennt.', 'Locks all managed drives after the start. Open files are cut off.'}" Header="{local:T 'Beim Programmstart sperren', 'Lock at program start'}" Icon="LockClosed24">
                         <ui:ToggleSwitch IsChecked="{Binding LockOnStart}" />
                     </c:SettingCard>
-                    <c:SettingCard Description="{local:T 'Beendet Gimbo Locker, wenn alles gesperrt ist, oder legt es in den Infobereich, wenn das oben so eingestellt ist. Bleibt offen, wenn ein Update bereitliegt oder du etwas anderes startest.', 'Exits Gimbo Locker when everything is locked, or moves it to the notification area if closing is set to that. Stays open when an update is ready or you start something else.'}" Header="{local:T 'Nach dem Sperren schließen', 'Close after locking'}" Icon="Timer24">
+                    <c:SettingCard Description="{local:T 'Beendet Gimbo Locker, wenn alles gesperrt ist, oder legt es in den Infobereich, wenn das unter „Allgemein“ so eingestellt ist. Bleibt offen, wenn ein Update bereitliegt oder du etwas anderes startest.', 'Exits Gimbo Locker when everything is locked, or moves it to the notification area if closing is set to that. Stays open when an update is ready or you start something else.'}" Header="{local:T 'Nach dem Sperren schließen', 'Close after locking'}" Icon="Timer24">
                         <ui:ToggleSwitch IsChecked="{Binding Settings.AutoClose}" />
                     </c:SettingCard>
                     <c:SettingCard Header="{local:T 'Schließen nach', 'Close after'}" IsEnabled="{Binding Settings.AutoClose}" Sub="True">

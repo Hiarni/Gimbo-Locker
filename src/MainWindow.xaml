@@ -67,7 +67,7 @@
                 </Grid>
                 <StackPanel Margin="0,0,0,8" DockPanel.Dock="Bottom">
                     <RadioButton Content="{local:T 'Einstellungen', 'Settings'}" IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=settings}" Style="{StaticResource Nav}" Tag="{x:Static ui:SymbolRegular.Settings24}" />
-                    <RadioButton Click="Exit_Click" Content="{local:T 'Beenden', 'Exit'}" GroupName="exit" Style="{StaticResource Nav}" Tag="{x:Static ui:SymbolRegular.Power24}" />
+                    <RadioButton Checked="Exit_Checked" Content="{local:T 'Beenden', 'Exit'}" GroupName="exit" Style="{StaticResource Nav}" Tag="{x:Static ui:SymbolRegular.Power24}" />
                     <Button x:Name="SidebarButton" Width="40" Height="28" Margin="0,4,0,0" Padding="0" HorizontalAlignment="Center" Background="Transparent" BorderBrush="Transparent" Command="{Binding SidebarCommand}">
                         <Button.Style>
                             <Style BasedOn="{StaticResource Ghost}" TargetType="Button">
@@ -157,7 +157,7 @@
                     <Button Width="26" Height="26" Margin="10,0,0,0" Padding="0" AutomationProperties.Name="{local:T 'Meldung schließen', 'Close message'}" Background="Transparent" BorderBrush="Transparent" Click="CloseNotice_Click" DockPanel.Dock="Right" Style="{StaticResource Ghost}" ToolTip="{local:T 'Schließen', 'Close'}">
                         <ui:SymbolIcon FontSize="12" Symbol="Dismiss24" />
                     </Button>
-                    <TextBlock VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Body}" Text="{Binding Notice}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="NoticeText" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Body}" Text="{Binding Notice}" TextWrapping="Wrap" />
                 </DockPanel>
             </Border>
         </Grid>

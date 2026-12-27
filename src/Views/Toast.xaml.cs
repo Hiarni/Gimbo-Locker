@@ -45,7 +45,7 @@ public partial class Toast : Window
         timer.Tick += (_, _) => FadeOut();
         MouseEnter += (_, _) => timer.Stop();
         MouseLeave += (_, _) => timer.Start();
-        MouseLeftButtonUp += (_, _) => { click(); FadeOut(); };   // buttons keep their click to themselves
+        MouseLeftButtonUp += (_, _) => { FadeOut(); click(); };   // buttons keep their click to themselves
         Closed += (_, _) => { timer.Stop(); open.Remove(this); Restack(); };
     }
 
@@ -91,8 +91,8 @@ public partial class Toast : Window
 
     void Action_Click(object sender, RoutedEventArgs e)
     {
+        FadeOut();   // first: the action may open a question and wait for it
         action?.Invoke();
-        FadeOut();
     }
 
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int index);

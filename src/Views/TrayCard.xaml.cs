@@ -9,7 +9,7 @@ namespace GimboLocker.Views;
 /// <summary>Card at the notification area (left click on the icon); closes when it loses the focus.</summary>
 public partial class TrayCard : Window
 {
-    /// <summary>A click on the icon that has just closed the card must not open it again.</summary>
+    /// <summary>See Tray.cardWasOpen.</summary>
     public DateTime HiddenAt { get; private set; }
 
     public TrayCard(Model model, Action open)
@@ -42,7 +42,9 @@ public partial class TrayCard : Window
         var dpi = VisualTreeHelper.GetDpi(this);
         double w = ActualWidth * dpi.DpiScaleX, h = ActualHeight * dpi.DpiScaleY;
         double x = work.Right < bounds.Right ? work.Right - w : work.Left > bounds.Left ? work.Left : cursor.X - w / 2;
-        double y = work.Top > bounds.Top ? work.Top : work.Bottom - h;
+        // a hidden taskbar takes no space: then the half of the screen with the cursor decides
+        bool top = work == bounds ? cursor.Y < bounds.Top + bounds.Height / 2 : work.Top > bounds.Top;
+        double y = top ? work.Top : work.Bottom - h;
         Move(hwnd, (int)Math.Clamp(x, work.Left, Math.Max(work.Left, work.Right - w)), (int)Math.Clamp(y, work.Top, Math.Max(work.Top, work.Bottom - h)));
         Opacity = 1;
         Activate();

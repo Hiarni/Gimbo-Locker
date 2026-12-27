@@ -17,7 +17,7 @@ public partial class LogView : UserControl
     void Copy_Click(object sender, RoutedEventArgs e)
     {
         try { Clipboard.SetText(string.Join(Environment.NewLine, ((Model)DataContext).LogLines.Select(l => $"{l.Time}  {l.Text}"))); }
-        catch (ExternalException) { }   // another program holds the clipboard
+        catch (ExternalException) { ((Model)DataContext).Notice = L.T("Kopieren hat nicht geklappt, ein anderes Programm hält die Zwischenablage.", "Copying did not work, another program holds the clipboard."); }
     }
 }
 
