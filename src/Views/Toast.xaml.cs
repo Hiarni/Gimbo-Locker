@@ -27,7 +27,8 @@ public partial class Toast : Window
         BodyText.Text = text;
         if (text == "") BodyText.Visibility = Visibility.Collapsed;
         Ico.Symbol = tone switch { Tone.Ok => SymbolRegular.CheckmarkCircle24, Tone.Warn => SymbolRegular.Alert24, Tone.Error => SymbolRegular.ErrorCircle24, _ => SymbolRegular.Pin24 };
-        Ico.Foreground = tone == Tone.Neutral ? (Brush)Application.Current.Resources["Text1"] : Design.Brush(tone);
+        if (tone == Tone.Neutral) Ico.SetResourceReference(ForegroundProperty, "Text1");
+        else Ico.Foreground = Design.Brush(tone);
         var color = tone == Tone.Neutral ? Design.Color("Accent") : Design.Brush(tone).Color;
         Head.Background = new LinearGradientBrush(Color.FromArgb(0x3D, color.R, color.G, color.B), Color.FromArgb(0, color.R, color.G, color.B), new Point(0, 0), new Point(1, 1));
         if (button is not null) (ActionButton.Content, ActionButton.Visibility) = (button, Visibility.Visible);

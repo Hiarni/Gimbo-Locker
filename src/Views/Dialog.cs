@@ -4,7 +4,6 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using GimboLocker.Controls;
 using Wpf.Ui.Controls;
@@ -52,13 +51,18 @@ public sealed class Dialog : Window
 
         var panel = new StackPanel { Margin = new Thickness(28, 26, 28, 22) };
         var caps = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
-        caps.Children.Add(new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 10, 0), Fill = tone == Tone.Neutral ? (Brush)Res["AccentGrad"] : Design.Brush(tone) });
+        var dot = new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 10, 0), Fill = Design.Brush(tone) };
+        if (tone == Tone.Neutral) dot.SetResourceReference(Shape.FillProperty, "AccentGrad");
+        caps.Children.Add(dot);
         caps.Children.Add(new TextBlock { Text = "GIMBO LOCKER" + head, Style = (Style)Res["Caps"] });
         panel.Children.Add(caps);
-        var body = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 14, LineHeight = 21, Foreground = (Brush)Res["Text1"] };
+        var body = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 14, LineHeight = 21 };
+        body.SetResourceReference(TextBlock.ForegroundProperty, "Text1");   // not read once: the design may change while the question is open
         body.Inlines.Add(new Bold(new Run(title)));
         body.Inlines.Add(new LineBreak());
-        body.Inlines.Add(new Run(text) { Foreground = (Brush)Res["Text2"] });
+        var small = new Run(text);
+        small.SetResourceReference(TextElement.ForegroundProperty, "Text2");
+        body.Inlines.Add(small);
         panel.Children.Add(body);
         if (askPassword)
         {
@@ -75,16 +79,11 @@ public sealed class Dialog : Window
         buttons.Children.Add(ok);
         panel.Children.Add(buttons);
 
-        Content = new Border
-        {
-            Margin = new Thickness(16),
-            Background = (Brush)Res["Bg2"],
-            BorderBrush = (Brush)Res["Stroke2"],
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(16),
-            Child = panel,
-            Effect = (Effect)Res["ShadowDialog"],
-        };
+        var box = new Border { Margin = new Thickness(16), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(16), Child = panel };
+        box.SetResourceReference(Border.BackgroundProperty, "Bg2");
+        box.SetResourceReference(Border.BorderBrushProperty, "Stroke2");
+        box.SetResourceReference(EffectProperty, "ShadowDialog");
+        Content = box;
         MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
         Loaded += (_, _) => { if (password is null) ok.Focus(); else password.Focus(); };
     }
