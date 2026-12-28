@@ -251,7 +251,7 @@
                                 </DataTrigger>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter Property="Foreground" Value="{DynamicResource Text2}" />
-                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Hover}" />
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHover}" />
                                 </Trigger>
                                 <Trigger Property="IsChecked" Value="True">
                                     <Setter Property="Foreground" Value="{DynamicResource Text1}" />
@@ -353,7 +353,7 @@
                                     <Setter TargetName="T" Property="Background" Value="{DynamicResource ThumbHover}" />
                                 </Trigger>
                                 <Trigger Property="IsDragging" Value="True">
-                                    <Setter TargetName="T" Property="Background" Value="{DynamicResource ThumbHover}" />
+                                    <Setter TargetName="T" Property="Background" Value="{DynamicResource ThumbDrag}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -506,7 +506,7 @@
                                     <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
                                 </Trigger>
                                 <Trigger Property="IsHighlighted" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSel}" />
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MenuHover}" />
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter Property="Opacity" Value="0.42" />

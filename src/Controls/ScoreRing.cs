@@ -116,7 +116,7 @@ public sealed class Meter : FrameworkElement
         double w = ActualWidth, h = ActualHeight;
         if (w <= 0 || h <= 0) return;
         double r = h / 2;
-        dc.DrawRoundedRectangle(new SolidColorBrush(Design.Color("Track")), null, new Rect(0, 0, w, h), r, r);
+        dc.DrawRoundedRectangle(new SolidColorBrush(Design.Color("MeterTrack")), null, new Rect(0, 0, w, h), r, r);
         double v = Math.Clamp(Value, 0, 1);
         if (v > 0) dc.DrawRoundedRectangle(Fill, null, new Rect(0, 0, Math.Max(h, w * v), h), r, r);
     }
