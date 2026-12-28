@@ -28,6 +28,10 @@ Add drives once · lock and unlock one or all · autostart with admin rights · 
 <td><img src="docs/screenshots/en/einstellungen.png" alt="Settings"></td>
 <td><img src="docs/screenshots/en/karte.png" alt="Card in the notification area"></td>
 </tr>
+<tr>
+<td><img src="docs/screenshots/en/laufwerke-warm.png" alt="Warm theme"></td>
+<td><img src="docs/screenshots/en/laufwerke-hell.png" alt="Light theme"></td>
+</tr>
 </table>
 
 ## Quick start
@@ -50,7 +54,7 @@ Add drives once · lock and unlock one or all · autostart with admin rights · 
 | **Notifications** | Report the result while the window is closed; can be switched off |
 | **Updates** | Checks at startup or only at the push of a button, shows what is new and installs only signed packages |
 | **Log** | Every action with its time, errors with the reason, ready to copy |
-| **Interface** | German or English, sidebar with labels or icons only |
+| **Interface** | German or English; theme light, warm, dark or automatic like Windows; sidebar with labels or icons only |
 
 ## What works and what doesn't
 

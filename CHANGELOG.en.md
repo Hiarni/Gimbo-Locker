@@ -12,6 +12,23 @@
 
 </div>
 
+## 1.4.0
+
+- **Choose the theme:** light, warm, dark or automatically light and dark like Windows; applies at once, also to card, menu and notifications
+- **Warm** is a new light theme in linen and brown, matching Gimbo Backup
+- Dark stays the default; change it under “Settings”, “General”
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | If an update fails, the message also names a drive that stayed open |
+
+</details>
+
 ## 1.3.0
 
 - New interface in the style of Gimbo Bench: overview with a ring, separate pages for **Log** and **Settings**

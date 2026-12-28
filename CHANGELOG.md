@@ -12,6 +12,23 @@
 
 </div>
 
+## 1.4.0
+
+- **Design wählbar:** Hell, Warm, Dunkel oder automatisch hell und dunkel wie Windows; wirkt sofort, auch in Karte, Menü und Meldungen
+- **Warm** ist ein neues helles Design in Leinen und Braun, passend zu Gimbo Backup
+- Dunkel bleibt die Vorgabe; umstellen lässt es sich unter „Einstellungen“, „Allgemein“
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Locker@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Scheitert ein Update, nennt die Meldung auch ein Laufwerk, das offen geblieben ist |
+
+</details>
+
 ## 1.3.0
 
 - Neue Oberfläche im Stil von Gimbo Bench: Übersicht mit Ring, eigene Seiten für **Protokoll** und **Einstellungen**

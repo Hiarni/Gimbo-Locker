@@ -28,6 +28,10 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Autost
 <td><img src="docs/screenshots/de/einstellungen.png" alt="Einstellungen"></td>
 <td><img src="docs/screenshots/de/karte.png" alt="Karte im Infobereich"></td>
 </tr>
+<tr>
+<td><img src="docs/screenshots/de/laufwerke-warm.png" alt="Design Warm"></td>
+<td><img src="docs/screenshots/de/laufwerke-hell.png" alt="Design Hell"></td>
+</tr>
 </table>
 
 ## Schnellstart
@@ -50,7 +54,7 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Autost
 | **Benachrichtigungen** | Melden das Ergebnis, wenn das Fenster zu ist; abschaltbar |
 | **Updates** | Prüft beim Start oder nur auf Knopfdruck, zeigt die Neuerungen und installiert nur signierte Pakete |
 | **Protokoll** | Jede Aktion mit Uhrzeit, Fehler mit Grund, zum Kopieren |
-| **Oberfläche** | Deutsch oder Englisch, Seitenleiste mit Beschriftung oder nur mit Symbolen |
+| **Oberfläche** | Deutsch oder Englisch; Design Hell, Warm, Dunkel oder automatisch wie Windows; Seitenleiste mit Beschriftung oder nur mit Symbolen |
 
 ## Was geht und was nicht
 
