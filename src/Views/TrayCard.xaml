@@ -16,22 +16,19 @@
     Topmost="True"
     UseLayoutRounding="True"
     WindowStyle="None">
-    <Border Margin="14" Padding="18,16" Background="{StaticResource Bg1}" BorderBrush="{StaticResource Stroke2}" BorderThickness="1" CornerRadius="12">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="22" Opacity="0.6" ShadowDepth="4" />
-        </Border.Effect>
+    <Border Margin="14" Padding="18,16" Background="{DynamicResource Bg1}" BorderBrush="{DynamicResource Stroke2}" BorderThickness="1" CornerRadius="12" Effect="{DynamicResource ShadowCard}">
         <StackPanel>
             <DockPanel>
                 <Image Width="26" Height="26" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" Source="/assets/logo-128.png" />
-                <Border Padding="9,3" VerticalAlignment="Center" Background="{StaticResource Bg3}" CornerRadius="10" DockPanel.Dock="Right">
+                <Border Padding="9,3" VerticalAlignment="Center" Background="{DynamicResource Bg3}" CornerRadius="10" DockPanel.Dock="Right">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="7" Height="7" Margin="0,0,6,0" Fill="{Binding Overall, Converter={StaticResource Tone}}" />
-                        <TextBlock FontSize="11.5" Foreground="{StaticResource Text2}" Text="{Binding Short}" />
+                        <TextBlock FontSize="11.5" Foreground="{DynamicResource Text2}" Text="{Binding Short}" />
                     </StackPanel>
                 </Border>
                 <TextBlock VerticalAlignment="Center" Style="{StaticResource H2}" Text="Gimbo Locker" />
             </DockPanel>
-            <Border Margin="0,14,0,0" Padding="12,10" Background="{StaticResource Bg0}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="8">
+            <Border Margin="0,14,0,0" Padding="12,10" Background="{DynamicResource Bg0}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" CornerRadius="8">
                 <StackPanel Orientation="Horizontal">
                     <c:ScoreRing Width="58" Height="58" Fraction="{Binding Fraction}" Thickness="6" />
                     <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">

@@ -1,8 +1,8 @@
 using System.Windows;
-using System.Windows.Media;
 using System.Windows.Threading;
 using GimboLocker.Views;
-using Wpf.Ui.Appearance;
+using GimboLocker.Controls;
+using Microsoft.Win32;
 
 namespace GimboLocker;
 
@@ -18,7 +18,6 @@ public partial class App : Application, IShell
     internal void Begin(IDrives drives, Store store, Mutex? instance, string[] args)
     {
         this.instance = instance;
-        ApplicationAccentColorManager.Apply(Color.FromRgb(0x8E, 0x99, 0xB0), ApplicationTheme.Dark);
         DispatcherUnhandledException += (_, e) =>
         {
             e.Handled = true;
@@ -32,11 +31,31 @@ public partial class App : Application, IShell
 
         model = new Model(drives, this, store, exe);
         L.Set(model.Settings.Language);
-        model.Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AppSettings.Language)) Dispatcher.BeginInvoke(ChangeLanguage); };
+        ApplyTheme();
+        model.Settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppSettings.Language)) Dispatcher.BeginInvoke(ChangeLanguage);
+            else if (e.PropertyName == nameof(AppSettings.Theme)) ApplyTheme();
+        };
+        SystemEvents.UserPreferenceChanged += WindowsChanged;
         MainWindow = window = NewWindow();
         tray = new Tray(model, Open, Leave);
         if (!model.Settings.StartMinimized || updated) window.Show();
         _ = model.Start(args.Contains("--update-failed"));
+    }
+
+    void ApplyTheme() => Design.Apply(model.Settings.Theme switch
+    {
+        ThemeChoice.Light => Look.Light,
+        ThemeChoice.Warm => Look.Warm,
+        ThemeChoice.System => Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is 0 ? Look.Dark : Look.Light,
+        _ => Look.Dark,
+    });
+
+    /// <summary>"Automatic" follows Windows while the program runs.</summary>
+    void WindowsChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category == UserPreferenceCategory.General) Dispatcher.BeginInvoke(ApplyTheme);
     }
 
     MainWindow NewWindow()
@@ -112,6 +131,7 @@ public partial class App : Application, IShell
 
     protected override void OnExit(ExitEventArgs e)
     {
+        SystemEvents.UserPreferenceChanged -= WindowsChanged;
         tray?.Dispose();
         base.OnExit(e);
     }

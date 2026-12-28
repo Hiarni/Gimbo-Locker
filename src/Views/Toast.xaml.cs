@@ -4,6 +4,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using GimboLocker.Controls;
 using Wpf.Ui.Controls;
 
 namespace GimboLocker.Views;
@@ -26,8 +27,8 @@ public partial class Toast : Window
         BodyText.Text = text;
         if (text == "") BodyText.Visibility = Visibility.Collapsed;
         Ico.Symbol = tone switch { Tone.Ok => SymbolRegular.CheckmarkCircle24, Tone.Warn => SymbolRegular.Alert24, Tone.Error => SymbolRegular.ErrorCircle24, _ => SymbolRegular.Pin24 };
-        Ico.Foreground = tone == Tone.Neutral ? (Brush)Application.Current.Resources["Text1"] : ToneConverter.Brush(tone);
-        var color = tone == Tone.Neutral ? Color.FromRgb(0x8E, 0x99, 0xB0) : ToneConverter.Brush(tone).Color;
+        Ico.Foreground = tone == Tone.Neutral ? (Brush)Application.Current.Resources["Text1"] : Design.Brush(tone);
+        var color = tone == Tone.Neutral ? Design.Color("Accent") : Design.Brush(tone).Color;
         Head.Background = new LinearGradientBrush(Color.FromArgb(0x3D, color.R, color.G, color.B), Color.FromArgb(0, color.R, color.G, color.B), new Point(0, 0), new Point(1, 1));
         if (button is not null) (ActionButton.Content, ActionButton.Visibility) = (button, Visibility.Visible);
 

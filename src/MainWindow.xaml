@@ -10,9 +10,9 @@
     Height="840"
     MinWidth="960"
     MinHeight="620"
-    Background="{StaticResource Bg0}"
+    Background="{DynamicResource Bg0}"
     FontFamily="{StaticResource UiFont}"
-    Foreground="{StaticResource Text1}"
+    Foreground="{DynamicResource Text1}"
     Icon="/assets/gimbo-locker.ico"
     TextOptions.TextFormattingMode="Display"
     UseLayoutRounding="True"
@@ -25,32 +25,17 @@
     </WindowChrome.WindowChrome>
 
     <!-- the own window frame makes WPF fall back to grey smoothing (pixelated at 100 % scaling); everything here is opaque. A ScrollViewer ends the hint, so each page sets it again -->
-    <Grid x:Name="Root" RenderOptions.ClearTypeHint="Enabled" Background="{StaticResource Bg0}">
+    <Grid x:Name="Root" RenderOptions.ClearTypeHint="Enabled" Background="{DynamicResource Bg0}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <Rectangle Grid.Column="1" Fill="{StaticResource DotGrid}" />
-        <Ellipse Grid.Column="1" Width="1100" Height="760" Margin="0,-420,-320,0" HorizontalAlignment="Right" VerticalAlignment="Top" IsHitTestVisible="False" Opacity="0.22">
-            <Ellipse.Fill>
-                <RadialGradientBrush>
-                    <GradientStop Offset="0" Color="#7C4DDB" />
-                    <GradientStop Offset="0.55" Color="#204F8BEF" />
-                    <GradientStop Offset="1" Color="#004F8BEF" />
-                </RadialGradientBrush>
-            </Ellipse.Fill>
-        </Ellipse>
-        <Ellipse Grid.Column="1" Width="900" Height="600" Margin="-200,0,0,-380" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False" Opacity="0.12">
-            <Ellipse.Fill>
-                <RadialGradientBrush>
-                    <GradientStop Offset="0" Color="#19B3C4" />
-                    <GradientStop Offset="1" Color="#0019B3C4" />
-                </RadialGradientBrush>
-            </Ellipse.Fill>
-        </Ellipse>
+        <Rectangle Grid.Column="1" Fill="{DynamicResource DotGrid}" />
+        <Ellipse Grid.Column="1" Width="1100" Height="760" Margin="0,-420,-320,0" HorizontalAlignment="Right" VerticalAlignment="Top" IsHitTestVisible="False" Fill="{DynamicResource Glow1}" />
+        <Ellipse Grid.Column="1" Width="900" Height="600" Margin="-200,0,0,-380" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False" Fill="{DynamicResource Glow2}" />
 
         <!-- sidebar: with labels 92 px, icons only 64 px -->
-        <Border x:Name="Sidebar" Background="{StaticResource Bg1}" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,1,0">
+        <Border x:Name="Sidebar" Background="{DynamicResource Bg1}" BorderBrush="{DynamicResource Stroke}" BorderThickness="0,0,1,0">
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="Width" Value="92" />
@@ -83,7 +68,7 @@
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
-                        <ui:SymbolIcon FontSize="16" Foreground="{StaticResource Text3}" Symbol="{Binding Tag, ElementName=SidebarButton}" />
+                        <ui:SymbolIcon FontSize="16" Foreground="{DynamicResource Text3}" Symbol="{Binding Tag, ElementName=SidebarButton}" />
                     </Button>
                 </StackPanel>
                 <StackPanel>
@@ -105,7 +90,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Margin="32,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Visibility="{Binding ShowBusy, Converter={StaticResource NotVis}}">
-                    <TextBlock VerticalAlignment="Center" FontFamily="{StaticResource NumFont}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text2}" Text="GIMBO LOCKER" />
+                    <TextBlock VerticalAlignment="Center" FontFamily="{StaticResource NumFont}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Text2}" Text="GIMBO LOCKER" />
                     <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource Caps}" Text="{x:Static local:Model.VersionText}" />
                 </StackPanel>
                 <Grid Margin="24,0,16,0" VerticalAlignment="Center" Visibility="{Binding ShowBusy, Converter={StaticResource Vis}}">
@@ -114,14 +99,14 @@
                         <ColumnDefinition Width="*" MaxWidth="420" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Ellipse Width="9" Height="9" Margin="0,0,12,0" Fill="{StaticResource OkBrush}">
+                    <Ellipse Width="9" Height="9" Margin="0,0,12,0" Fill="{DynamicResource OkBrush}">
                         <Ellipse.Effect>
                             <DropShadowEffect BlurRadius="10" ShadowDepth="0" Color="#3DD68C" />
                         </Ellipse.Effect>
                     </Ellipse>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock FontSize="12.5" Style="{StaticResource Body}"><Run FontWeight="SemiBold" Text="{Binding BusyTitle, Mode=OneWay}" /><Run Foreground="{StaticResource Text2}" Text="{Binding BusyStatus, Mode=OneWay, StringFormat={}  {0}}" /></TextBlock>
-                        <c:Meter Height="3" Margin="0,6,0,0" Fill="{StaticResource AccentGrad}" Value="{Binding BusyFraction}" />
+                        <TextBlock FontSize="12.5" Style="{StaticResource Body}"><Run FontWeight="SemiBold" Text="{Binding BusyTitle, Mode=OneWay}" /><Run Foreground="{DynamicResource Text2}" Text="{Binding BusyStatus, Mode=OneWay, StringFormat={}  {0}}" /></TextBlock>
+                        <c:Meter Height="3" Margin="0,6,0,0" Fill="{DynamicResource AccentGrad}" Value="{Binding BusyFraction}" />
                     </StackPanel>
                     <c:IconButton Grid.Column="2" Height="30" Margin="16,0,0,0" WindowChrome.IsHitTestVisibleInChrome="True" Command="{Binding CancelCommand}" Content="{local:T 'Abbrechen', 'Cancel'}" FontSize="12.5" Style="{StaticResource StopButton}" Symbol="Dismiss24" Visibility="{Binding CanCancel, Converter={StaticResource Vis}}" />
                 </Grid>
@@ -136,7 +121,7 @@
                     </Border>
                     <Border Margin="0,0,8,0" Padding="10,4" Style="{StaticResource Chip}">
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="6" Height="6" Margin="0,0,7,0" Fill="{StaticResource OkBrush}" />
+                            <Ellipse Width="6" Height="6" Margin="0,0,7,0" Fill="{DynamicResource OkBrush}" />
                             <TextBlock VerticalAlignment="Center" Style="{StaticResource Caps}" Text="ADMINISTRATOR" />
                         </StackPanel>
                     </Border>
@@ -148,10 +133,7 @@
                 </StackPanel>
             </Grid>
             <ContentControl x:Name="Host" Grid.Row="1" Focusable="False" />
-            <Border Grid.Row="1" MaxWidth="820" Margin="24,0,24,24" Padding="18,8,8,8" HorizontalAlignment="Center" VerticalAlignment="Bottom" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Stroke2}" BorderThickness="1" CornerRadius="20" Visibility="{Binding Notice, Converter={StaticResource Vis}}">
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="24" Opacity="0.5" ShadowDepth="0" />
-                </Border.Effect>
+            <Border Grid.Row="1" MaxWidth="820" Margin="24,0,24,24" Padding="18,8,8,8" HorizontalAlignment="Center" VerticalAlignment="Bottom" Background="{DynamicResource Bg3}" BorderBrush="{DynamicResource Stroke2}" BorderThickness="1" CornerRadius="20" Effect="{DynamicResource ShadowNotice}" Visibility="{Binding Notice, Converter={StaticResource Vis}}">
                 <DockPanel>
                     <Ellipse Width="8" Height="8" Margin="0,0,10,0" DockPanel.Dock="Left" Fill="{Binding NoticeTone, Converter={StaticResource Tone}}" />
                     <Button Width="26" Height="26" Margin="10,0,0,0" Padding="0" AutomationProperties.Name="{local:T 'Meldung schließen', 'Close message'}" Background="Transparent" BorderBrush="Transparent" Click="CloseNotice_Click" DockPanel.Dock="Right" Style="{StaticResource Ghost}" ToolTip="{local:T 'Schließen', 'Close'}">

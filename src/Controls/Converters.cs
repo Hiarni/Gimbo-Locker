@@ -2,7 +2,7 @@ using System.Collections;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
-using System.Windows.Media;
+using GimboLocker.Controls;
 
 namespace GimboLocker;
 
@@ -24,7 +24,7 @@ public sealed class NotConverter : IValueConverter
 public sealed class EqualsConverter : IValueConverter
 {
     public object Convert(object? value, Type t, object? p, CultureInfo c) => value?.ToString() == p?.ToString();
-    public object ConvertBack(object value, Type t, object p, CultureInfo c) => value is not true ? Binding.DoNothing : t == typeof(bool) ? bool.Parse((string)p) : p;
+    public object ConvertBack(object value, Type t, object p, CultureInfo c) => value is not true ? Binding.DoNothing : t == typeof(bool) ? bool.Parse((string)p) : t.IsEnum ? Enum.Parse(t, (string)p) : p;
 }
 
 public sealed class EqualsVisConverter : IValueConverter
@@ -38,13 +38,7 @@ public sealed class ToneConverter : IValueConverter
     /// <summary>Faint, as a background.</summary>
     public bool Fill { get; set; }
 
-    public static SolidColorBrush Brush(Tone tone) => (SolidColorBrush)Application.Current.FindResource(tone switch { Tone.Ok => "OkBrush", Tone.Warn => "WarnBrush", Tone.Error => "ErrBrush", _ => "Text3" });
-
-    public object Convert(object value, Type t, object p, CultureInfo c)
-    {
-        var brush = Brush(value is Tone tone ? tone : Tone.Neutral);
-        return Fill ? new SolidColorBrush(Color.FromArgb(0x1C, brush.Color.R, brush.Color.G, brush.Color.B)) : brush;
-    }
+    public object Convert(object value, Type t, object p, CultureInfo c) => Design.Brush(value is Tone tone ? tone : Tone.Neutral, Fill);
 
     public object ConvertBack(object value, Type t, object p, CultureInfo c) => Binding.DoNothing;
 }

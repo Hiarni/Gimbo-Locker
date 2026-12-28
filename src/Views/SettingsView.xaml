@@ -10,7 +10,7 @@
             <TextBlock Style="{StaticResource Caps}" Text="GIMBO LOCKER" />
             <TextBlock Margin="0,0,0,18" Style="{StaticResource PageTitle}" Text="{local:T 'Einstellungen', 'Settings'}" />
             <Grid Margin="0,0,0,8">
-                <Border Height="1" VerticalAlignment="Bottom" Background="{StaticResource Stroke}" />
+                <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource Stroke}" />
                 <StackPanel Orientation="Horizontal">
                     <RadioButton Content="{local:T 'Allgemein', 'General'}" GroupName="tabs" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=general}" Style="{StaticResource PageTab}" />
                     <RadioButton Content="{local:T 'Sperren', 'Locking'}" GroupName="tabs" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=lock}" Style="{StaticResource PageTab}" />
@@ -35,6 +35,14 @@
                         <StackPanel Orientation="Horizontal">
                             <RadioButton Content="{local:T 'Mit Beschriftung', 'With labels'}" GroupName="side" IsChecked="{Binding Settings.IconsOnly, Converter={StaticResource Eq}, ConverterParameter=False}" Style="{StaticResource Segment}" />
                             <RadioButton Content="{local:T 'Nur Symbole', 'Icons only'}" GroupName="side" IsChecked="{Binding Settings.IconsOnly, Converter={StaticResource Eq}, ConverterParameter=True}" Style="{StaticResource Segment}" />
+                        </StackPanel>
+                    </c:SettingCard>
+                    <c:SettingCard Description="{local:T 'Hell, warm, dunkel oder automatisch hell und dunkel wie Windows', 'Light, warm, dark or automatically light and dark like Windows'}" Header="{local:T 'Design', 'Theme'}" Icon="PaintBrush24">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="{local:T 'Automatisch', 'Automatic'}" GroupName="theme" IsChecked="{Binding Settings.Theme, Converter={StaticResource Eq}, ConverterParameter=System}" Style="{StaticResource Segment}" />
+                            <RadioButton Content="{local:T 'Hell', 'Light'}" GroupName="theme" IsChecked="{Binding Settings.Theme, Converter={StaticResource Eq}, ConverterParameter=Light}" Style="{StaticResource Segment}" />
+                            <RadioButton Content="Warm" GroupName="theme" IsChecked="{Binding Settings.Theme, Converter={StaticResource Eq}, ConverterParameter=Warm}" Style="{StaticResource Segment}" />
+                            <RadioButton Content="{local:T 'Dunkel', 'Dark'}" GroupName="theme" IsChecked="{Binding Settings.Theme, Converter={StaticResource Eq}, ConverterParameter=Dark}" Style="{StaticResource Segment}" />
                         </StackPanel>
                     </c:SettingCard>
                     <c:SettingCard Description="{local:T 'Ganz beenden dann über „Beenden“ links unten oder das Menü am Symbol', 'Exit then with “Exit” at the bottom left or in the menu of the icon'}" Header="{local:T 'Schließen legt in den Infobereich', 'Closing moves to the notification area'}" Icon="Pin24">
@@ -95,7 +103,7 @@
                 </c:SettingGroup>
                 <Border Margin="0,12,0,0" BorderBrush="#66F59E0B" Style="{StaticResource Inset}" Visibility="{Binding News, Converter={StaticResource Vis}}">
                     <StackPanel>
-                        <TextBlock Margin="0,0,0,4" FontSize="13.5" FontWeight="SemiBold" Foreground="#F59E0B" Text="{Binding NewsTitle}" />
+                        <TextBlock Margin="0,0,0,4" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource News}" Text="{Binding NewsTitle}" />
                         <ItemsControl Focusable="False" ItemTemplate="{StaticResource CheckPoint}" ItemsSource="{Binding News}" />
                     </StackPanel>
                 </Border>

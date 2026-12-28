@@ -13,14 +13,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Grid Width="250" Height="250">
-                    <Ellipse Margin="34" Opacity="0.35">
-                        <Ellipse.Fill>
-                            <RadialGradientBrush>
-                                <GradientStop Offset="0" Color="#4F8BEF" />
-                                <GradientStop Offset="1" Color="#004F8BEF" />
-                            </RadialGradientBrush>
-                        </Ellipse.Fill>
-                    </Ellipse>
+                    <Ellipse Margin="34" Fill="{DynamicResource RingGlow}" />
                     <c:ScoreRing Fraction="{Binding Fraction}" Thickness="14" />
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock HorizontalAlignment="Center" Style="{StaticResource Caps}" Text="{local:T 'GESPERRT', 'LOCKED'}" />
@@ -58,7 +51,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Grid MinHeight="68" Margin="0,0,0,4">
-                                        <Border Background="#08FFFFFF" CornerRadius="10" />
+                                        <Border Background="{DynamicResource Row}" CornerRadius="10" />
                                         <Border Width="3" Margin="0,14" HorizontalAlignment="Left" Background="{Binding Tone, Converter={StaticResource Tone}}" CornerRadius="1.5" />
                                         <DockPanel Margin="18,0,12,0">
                                             <Border Width="40" Height="40" VerticalAlignment="Center" Background="{Binding Tone, Converter={StaticResource ToneFill}}" CornerRadius="10" DockPanel.Dock="Left">
@@ -66,7 +59,7 @@
                                             </Border>
                                             <TextBlock Width="48" Margin="16,0,0,0" VerticalAlignment="Center" DockPanel.Dock="Left" FontSize="24" Style="{StaticResource Num}" Text="{Binding Letter}" />
                                             <Button Width="34" Margin="8,0,0,0" Padding="0" VerticalAlignment="Center" AutomationProperties.Name="{Binding RemoveName}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" DockPanel.Dock="Right" IsEnabled="{Binding DataContext.Ready, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource Ghost}" ToolTip="{local:T 'Aus der Verwaltung entfernen', 'Remove from the list'}">
-                                                <ui:SymbolIcon FontSize="15" Foreground="{StaticResource Text2}" Symbol="Delete24" />
+                                                <ui:SymbolIcon FontSize="15" Foreground="{DynamicResource Text2}" Symbol="Delete24" />
                                             </Button>
                                             <Grid VerticalAlignment="Center" DockPanel.Dock="Right" IsEnabled="{Binding Known}">
                                                 <c:IconButton Width="136" Padding="0" AutomationProperties.Name="{Binding ActionName}" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Action}" IsEnabled="{Binding DataContext.Ready, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource Ghost}" Symbol="{Binding ActionIcon}" />
@@ -81,7 +74,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <StackPanel Margin="0,26,0,30" HorizontalAlignment="Center" Visibility="{Binding Empty, Converter={StaticResource Vis}}">
-                            <ui:SymbolIcon FontSize="38" Foreground="{StaticResource Text3}" Symbol="HardDrive20" />
+                            <ui:SymbolIcon FontSize="38" Foreground="{DynamicResource Text3}" Symbol="HardDrive20" />
                             <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Body}" Text="{local:T 'Noch keine Laufwerke', 'No drives yet'}" />
                             <TextBlock HorizontalAlignment="Center" Style="{StaticResource Muted}" Text="{local:T 'Rechts auswählen und hinzufügen.', 'Choose one on the right and add it.'}" />
                         </StackPanel>
@@ -107,10 +100,10 @@
                             <ItemsControl Focusable="False" ItemsSource="{Binding Recent}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Padding="0,7" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,0,1">
+                                        <Border Padding="0,7" BorderBrush="{DynamicResource Stroke}" BorderThickness="0,0,0,1">
                                             <DockPanel>
                                                 <Ellipse Width="7" Height="7" Margin="2,6,12,0" VerticalAlignment="Top" DockPanel.Dock="Left" Fill="{Binding Tone, Converter={StaticResource Tone}}" />
-                                                <TextBlock Width="62" DockPanel.Dock="Left" FontFamily="{StaticResource NumFont}" Foreground="{StaticResource Text3}" Style="{StaticResource Muted}" Text="{Binding Time}" />
+                                                <TextBlock Width="62" DockPanel.Dock="Left" FontFamily="{StaticResource NumFont}" Foreground="{DynamicResource Text3}" Style="{StaticResource Muted}" Text="{Binding Time}" />
                                                 <TextBlock FontSize="12.5" Style="{StaticResource Body}" Text="{Binding Text}" TextWrapping="Wrap" />
                                             </DockPanel>
                                         </Border>

@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Shapes;
+using GimboLocker.Controls;
 using Wpf.Ui.Controls;
 using Button = System.Windows.Controls.Button;
 using PasswordBox = Wpf.Ui.Controls.PasswordBox;
@@ -51,7 +52,7 @@ public sealed class Dialog : Window
 
         var panel = new StackPanel { Margin = new Thickness(28, 26, 28, 22) };
         var caps = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
-        caps.Children.Add(new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 10, 0), Fill = tone == Tone.Neutral ? (Brush)Res["AccentGrad"] : ToneConverter.Brush(tone) });
+        caps.Children.Add(new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 10, 0), Fill = tone == Tone.Neutral ? (Brush)Res["AccentGrad"] : Design.Brush(tone) });
         caps.Children.Add(new TextBlock { Text = "GIMBO LOCKER" + head, Style = (Style)Res["Caps"] });
         panel.Children.Add(caps);
         var body = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 14, LineHeight = 21, Foreground = (Brush)Res["Text1"] };
@@ -67,7 +68,7 @@ public sealed class Dialog : Window
             password.PasswordChanged += (_, _) => ok.IsEnabled = password.Password.Length > 0;
             panel.Children.Add(password);
         }
-        if (error is not null) panel.Children.Add(new TextBlock { Text = error, Margin = new Thickness(2, 8, 0, 0), Style = (Style)Res["Muted"], Foreground = ToneConverter.Brush(Tone.Error), TextWrapping = TextWrapping.Wrap });
+        if (error is not null) panel.Children.Add(new TextBlock { Text = error, Margin = new Thickness(2, 8, 0, 0), Style = (Style)Res["Muted"], Foreground = Design.Brush(Tone.Error), TextWrapping = TextWrapping.Wrap });
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 22, 0, 0) };
         if (no is not null) buttons.Children.Add(new Button { Content = no, Style = (Style)Res["Ghost"], Height = 36, MinWidth = 96, Margin = new Thickness(0, 0, 10, 0), IsCancel = true });
@@ -82,7 +83,7 @@ public sealed class Dialog : Window
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(16),
             Child = panel,
-            Effect = new DropShadowEffect { BlurRadius = 30, ShadowDepth = 0, Opacity = 0.6 },
+            Effect = (Effect)Res["ShadowDialog"],
         };
         MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
         Loaded += (_, _) => { if (password is null) ok.Focus(); else password.Focus(); };

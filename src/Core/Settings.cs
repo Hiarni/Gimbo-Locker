@@ -12,6 +12,9 @@ public sealed class WindowPlace
     public bool Maximized { get; set; }
 }
 
+/// <summary>Saved as a number: Dark first, so settings from before stay dark.</summary>
+public enum ThemeChoice { Dark, System, Light, Warm }
+
 /// <summary>settings.json; the first five names are older than the WPF interface and must stay.</summary>
 public sealed class AppSettings : Observable
 {
@@ -19,6 +22,7 @@ public sealed class AppSettings : Observable
     bool notifications = true, checkUpdates = true;
     int autoCloseSeconds = 5;
     UiLanguage language;
+    ThemeChoice theme;
 
     public bool AutoClose { get => autoClose; set => Set(ref autoClose, value); }
     public bool AutoLockOnStart { get => autoLockOnStart; set => Set(ref autoLockOnStart, value); }
@@ -28,6 +32,7 @@ public sealed class AppSettings : Observable
     public bool Notifications { get => notifications; set => Set(ref notifications, value); }
     public bool CheckUpdates { get => checkUpdates; set => Set(ref checkUpdates, value); }
     public UiLanguage Language { get => language; set => Set(ref language, value); }
+    public ThemeChoice Theme { get => theme; set => Set(ref theme, value); }
     /// <summary>Sidebar without labels, narrower.</summary>
     public bool IconsOnly { get => iconsOnly; set => Set(ref iconsOnly, value); }
     /// <summary>"Läuft im Infobereich weiter" is shown once.</summary>

@@ -98,11 +98,11 @@ static class SelfTest
             File.WriteAllText(Path.Combine(folder, "volumes.json"), """["D:","e","D:","F:; calc"]""");
             var store = new Store(folder);
             var old = store.LoadSettings();
-            Check(old is { AutoClose: true, AutoLockOnStart: true, AutoCloseSeconds: 30, CloseToTray: true, StartMinimized: true, Notifications: true, CheckUpdates: true, IconsOnly: false }, "Einstellungen: Datei von 1.2.3 falsch gelesen");
+            Check(old is { AutoClose: true, AutoLockOnStart: true, AutoCloseSeconds: 30, CloseToTray: true, StartMinimized: true, Notifications: true, CheckUpdates: true, IconsOnly: false, Theme: ThemeChoice.Dark }, "Einstellungen: Datei von 1.2.3 falsch gelesen");
             Check(store.LoadDrives() is ["D:", "E:"], "Laufwerksliste: Datei von 1.2.3 falsch gelesen");
-            old.IconsOnly = true;
+            (old.IconsOnly, old.Theme) = (true, ThemeChoice.Warm);
             store.SaveSettings(old);
-            Check(store.LoadSettings() is { IconsOnly: true, AutoCloseSeconds: 30 }, "Einstellungen: Speichern verliert Werte");
+            Check(store.LoadSettings() is { IconsOnly: true, Theme: ThemeChoice.Warm, AutoCloseSeconds: 30 }, "Einstellungen: Speichern verliert Werte");
             // a damaged file is kept before the next save replaces it
             var list = Path.Combine(folder, "volumes.json");
             File.WriteAllText(list, "[\"D:\",");

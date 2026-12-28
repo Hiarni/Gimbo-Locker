@@ -21,6 +21,12 @@ public sealed class ScoreRing : FrameworkElement
     public static readonly DependencyProperty ThicknessProperty = DependencyProperty.Register(nameof(Thickness), typeof(double), typeof(ScoreRing),
         new FrameworkPropertyMetadata(14.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>Follows the design and with it the colours read in <see cref="OnRender"/>.</summary>
+    static readonly DependencyProperty FillProperty = DependencyProperty.Register("Fill", typeof(Brush), typeof(ScoreRing),
+        new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public ScoreRing() => SetResourceReference(FillProperty, "RingGrad");
+
     /// <summary>Filled part, 0 … 1.</summary>
     public double Fraction
     {
@@ -43,9 +49,9 @@ public sealed class ScoreRing : FrameworkElement
         double t = Thickness;
         double r = (size - t) / 2 - 6;
         var c = new Point(ActualWidth / 2, ActualHeight / 2);
-        var track = Paint.Pen(new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF)), t);
+        var track = Paint.Pen(new SolidColorBrush(Design.Color("Track")), t);
         dc.DrawGeometry(null, track, Arc(c, r, Start, Sweep));
-        var tick = Paint.Pen(new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)), 1.2);
+        var tick = Paint.Pen(new SolidColorBrush(Design.Color("Tick")), 1.2);
         for (int i = 0; i <= 10 && size > 120; i++) // small rings: the ticks would cross in the middle
         {
             double a = (Start + Sweep * i / 10) * Math.PI / 180;
@@ -55,9 +61,7 @@ public sealed class ScoreRing : FrameworkElement
         }
         double f = Math.Clamp(Fraction, 0, 1);
         if (f <= 0.001) return;
-        var brush = new LinearGradientBrush(
-            [new GradientStop(Color.FromRgb(0x8E, 0x99, 0xB0), 0), new GradientStop(Color.FromRgb(0xD5, 0xDA, 0xE4), 1)],
-            new Point(0, 1), new Point(1, 0));
+        var brush = (Brush)GetValue(FillProperty);
         var arc = Arc(c, r, Start, Sweep * f);
         var glowBrush = brush.CloneCurrentValue();
         glowBrush.Opacity = 0.1;
@@ -112,7 +116,7 @@ public sealed class Meter : FrameworkElement
         double w = ActualWidth, h = ActualHeight;
         if (w <= 0 || h <= 0) return;
         double r = h / 2;
-        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF)), null, new Rect(0, 0, w, h), r, r);
+        dc.DrawRoundedRectangle(new SolidColorBrush(Design.Color("Track")), null, new Rect(0, 0, w, h), r, r);
         double v = Math.Clamp(Value, 0, 1);
         if (v > 0) dc.DrawRoundedRectangle(Fill, null, new Rect(0, 0, Math.Max(h, w * v), h), r, r);
     }

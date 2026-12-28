@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using GimboLocker.Controls;
 using Wpf.Ui.Controls;
 using Forms = System.Windows.Forms;
 using MenuItem = System.Windows.Controls.MenuItem;
@@ -94,11 +95,11 @@ public sealed class Tray : IDisposable
         var m = new ContextMenu { MinWidth = 280 };
         var head = new StackPanel { Margin = new Thickness(0, 2, 0, 2) };
         head.Children.Add(new TextBlock { Text = model.ShowBusy ? model.BusyTitle : L.T($"{model.Chip} gesperrt", $"{model.Chip} locked"), FontWeight = FontWeights.SemiBold });
-        head.Children.Add(new TextBlock { Text = model.OpenText, FontSize = 11.5, Margin = new Thickness(0, 2, 0, 0), Foreground = ToneConverter.Brush(Tone.Neutral) });
+        head.Children.Add(new TextBlock { Text = model.OpenText, FontSize = 11.5, Margin = new Thickness(0, 2, 0, 0), Foreground = Design.Brush(Tone.Neutral) });
         m.Items.Add(new MenuItem
         {
             Header = head,
-            Icon = new SymbolIcon { Symbol = model.AllLocked ? SymbolRegular.LockClosed24 : SymbolRegular.LockOpen24, FontSize = 16, Foreground = ToneConverter.Brush(model.Overall) },
+            Icon = new SymbolIcon { Symbol = model.AllLocked ? SymbolRegular.LockClosed24 : SymbolRegular.LockOpen24, FontSize = 16, Foreground = Design.Brush(model.Overall) },
             Focusable = false,
             IsHitTestVisible = false,
         });
