@@ -17,7 +17,7 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Autost
 
 [**Herunterladen**](../../releases/latest) · [**Alle Versionen**](../../releases) · [**Änderungen**](CHANGELOG.md)
 
-<sub>Windows 10/11 (64 Bit) · Setup oder portable ZIP · nutzt <code>manage-bde</code> und die BitLocker-Schnittstelle von Windows · braucht Administratorrechte · Oberfläche Deutsch und Englisch</sub>
+<sub>Windows 10/11 (64 Bit) · Setup oder portable ZIP · nutzt <code>manage-bde</code> und die BitLocker-Schnittstelle von Windows · braucht Administratorrechte · Deutsch und Englisch · hell, warm und dunkel</sub>
 
 </div>
 
@@ -46,15 +46,15 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Autost
 
 | Bereich | Was es tut |
 |---|---|
-| **Sperren** | Einzeln oder alle; danach wird geprüft, ob das Laufwerk wirklich gesperrt ist |
+| **Sperren** | Einzeln oder alle, bei mehreren abbrechbar; danach wird geprüft, ob das Laufwerk wirklich gesperrt ist |
 | **Entsperren** | Einzeln oder alle, das Kennwort je Laufwerk der Reihe nach |
 | **Automatik** | Beim Programmstart sperren, nach dem Sperren selbst schließen (3 Sekunden bis 5 Minuten, abbrechbar) |
 | **Autostart** | Mit Windows starten, mit Adminrechten und ohne UAC-Abfrage, auf Wunsch minimiert |
 | **Infobereich** | Klick zeigt eine Karte mit allen Laufwerken, Rechtsklick das Menü; Schließen in den Infobereich |
 | **Benachrichtigungen** | Melden das Ergebnis, wenn das Fenster zu ist; abschaltbar |
-| **Updates** | Prüft beim Start oder nur auf Knopfdruck, zeigt die Neuerungen und installiert nur signierte Pakete |
+| **Updates** | Prüft beim Start oder nur auf Knopfdruck, zeigt die Neuerungen und installiert erst nach deinem Ja, nur signierte Pakete |
 | **Protokoll** | Jede Aktion mit Uhrzeit, Fehler mit Grund, zum Kopieren |
-| **Oberfläche** | Deutsch oder Englisch; Design Hell, Warm, Dunkel oder automatisch wie Windows; Seitenleiste mit Beschriftung oder nur mit Symbolen |
+| **Oberfläche** | Deutsch oder Englisch, umschaltbar ohne Neustart; Design Hell, Warm, Dunkel oder automatisch wie Windows; Seitenleiste mit Beschriftung oder nur mit Symbolen; das Fenster merkt sich Größe und Lage |
 
 ## Was geht und was nicht
 
@@ -63,7 +63,7 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Autost
 - **ForceDismount:** Gesperrt wird auch bei offenen Dateien. Vorher speichern, sonst gehen Änderungen verloren.
 - **Autostart nur mit dem Setup:** Eine portable EXE in einem frei beschreibbaren Ordner könnte jemand austauschen und so Adminrechte bekommen.
   Der Autostart gilt für das Konto, mit dem die Adminrechte bestätigt werden.
-- **Einstellungen** liegen in `%APPDATA%\GimboLocker`. Die Deinstallation lässt sie stehen und entfernt die Autostart-Aufgabe.
+- **Laufwerksliste und Einstellungen** liegen in `%APPDATA%\GimboLocker`. Die Deinstallation lässt sie stehen und entfernt die Autostart-Aufgabe.
 
 ## Darauf ist Verlass
 

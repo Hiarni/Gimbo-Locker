@@ -17,7 +17,7 @@ Add drives once · lock and unlock one or all · autostart with admin rights · 
 
 [**Download**](../../releases/latest) · [**All versions**](../../releases) · [**Changelog**](CHANGELOG.en.md)
 
-<sub>Windows 10/11 (64-bit) · setup or portable ZIP · uses <code>manage-bde</code> and the Windows BitLocker interface · needs administrator rights · interface in German and English</sub>
+<sub>Windows 10/11 (64-bit) · setup or portable ZIP · uses <code>manage-bde</code> and the Windows BitLocker interface · needs administrator rights · German and English · light, warm and dark</sub>
 
 </div>
 
@@ -46,15 +46,15 @@ Add drives once · lock and unlock one or all · autostart with admin rights · 
 
 | Area | What it does |
 |---|---|
-| **Lock** | One or all; afterwards it checks that the drive is really locked |
+| **Lock** | One or all, several can be cancelled; afterwards it checks that the drive is really locked |
 | **Unlock** | One or all, asking for each drive's password in turn |
 | **Automatic** | Lock when the program starts, close by itself after locking (3 seconds to 5 minutes, can be cancelled) |
 | **Autostart** | Start with Windows, with admin rights and without a UAC prompt, minimized if you like |
 | **Notification area** | A click shows a card with all drives, a right click the menu; close to the notification area |
 | **Notifications** | Report the result while the window is closed; can be switched off |
-| **Updates** | Checks at startup or only at the push of a button, shows what is new and installs only signed packages |
+| **Updates** | Checks at startup or only at the push of a button, shows what is new and installs only after your OK, signed packages only |
 | **Log** | Every action with its time, errors with the reason, ready to copy |
-| **Interface** | German or English; theme light, warm, dark or automatic like Windows; sidebar with labels or icons only |
+| **Interface** | German or English, switched without a restart; theme light, warm, dark or automatic like Windows; sidebar with labels or icons only; the window remembers its size and position |
 
 ## What works and what doesn't
 
@@ -63,7 +63,7 @@ Add drives once · lock and unlock one or all · autostart with admin rights · 
 - **ForceDismount:** Drives are locked even with open files. Save first, or changes are lost.
 - **Autostart only with the setup:** someone could swap a portable EXE in a freely writable folder and so gain admin rights.
   Autostart applies to the account that confirms the admin rights.
-- **Settings** are in `%APPDATA%\GimboLocker`. Uninstalling keeps them and removes the autostart task.
+- **Drive list and settings** are in `%APPDATA%\GimboLocker`. Uninstalling keeps them and removes the autostart task.
 
 ## You can rely on this
 
