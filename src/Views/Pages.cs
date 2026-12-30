@@ -40,7 +40,7 @@ public partial class SettingsView : UserControl
 
     void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
-        Directory.CreateDirectory(Store.DefaultFolder);
+        UserRights.Run(Store.DefaultFolder, () => Directory.CreateDirectory(Store.DefaultFolder));
         Explorer(Store.DefaultFolder);
     }
 

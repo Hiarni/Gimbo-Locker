@@ -110,6 +110,24 @@ static class SelfTest
             try { store.LoadDrives(); } catch (JsonException) { }
             store.SaveDrives(["E:"]);
             Check(store.LoadDrives() is ["E:"] && File.Exists(list + ".bad") && File.ReadAllText(list + ".bad") == "[\"D:\",", "Laufwerksliste: beschädigte Datei wird ohne Kopie überschrieben");
+            // the settings folder led elsewhere (a junction): saved only where the account may write by itself; proven where this runs with administrator rights, as in the workflow
+            string mine = Directory.CreateDirectory(Path.Combine(folder, "mine")).FullName, away = Path.Combine(folder, "away"), moved = Path.Combine(folder, "moved");
+            ps = Shell.PowerShell("foreach ($l in @(@($env:GL_A, $env:GL_B), @($env:GL_C, $env:GL_D))) { New-Item -ItemType Junction -Path $l[0] -Target $l[1] }", ("GL_A", away), ("GL_B", programs), ("GL_C", moved), ("GL_D", mine)).GetAwaiter().GetResult();
+            string planted = $"gimbo-locker-test-{Guid.NewGuid():N}";
+            bool admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator), blocked = false;
+            if (admin) { File.WriteAllText(Path.Combine(away, planted), ""); File.Delete(Path.Combine(programs, planted)); }   // it would work
+            try { new Store(Path.Combine(away, planted)).SaveDrives(["D:"]); } catch (UnauthorizedAccessException) { blocked = true; }
+            Check(Directory.Exists(away) && blocked && !Directory.Exists(Path.Combine(programs, planted)), "Einstellungen: umgelenkter Ordner wird mit Adminrechten beschrieben " + ps.Output.Trim());
+            if (Directory.Exists(Path.Combine(programs, planted))) Directory.Delete(Path.Combine(programs, planted), true);
+            store = new Store(moved);
+            store.SaveDrives(["D:"]);
+            store.SaveDrives(["E:"]);
+            Check(store.LoadDrives() is ["E:"] && File.Exists(Path.Combine(mine, "volumes.json")), "Einstellungen: selbst verlegter Ordner geht nicht mehr");
+            Check(!UserRights.Run(folder, () => new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)) && new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator) == admin, "Einstellungen: Adminrechte werden nicht abgegeben oder kommen nicht zurück");
+            // the shares of this PC let an administrator in by the sign-in alone
+            string share = $@"\\localhost\{Environment.SystemDirectory[0]}$\Windows";
+            if (Directory.Exists(share)) Check(!UserRights.Run(folder, () => Directory.Exists(share)) && UserRights.IsOnOwnShare(share), "Einstellungen: Freigabe dieses PCs bleibt erreichbar");
+            Check(!UserRights.IsOnOwnShare(Path.Combine(folder, "not", "there")) && UserRights.IsOnNetwork(@"\\server\users$\me") && UserRights.IsOnNetwork(@"\\?\UNC\server\me") && !new[] { folder, @"\\?\C:\Users", @"\\.\C:\Users", "x" }.Any(UserRights.IsOnNetwork), "Einstellungen: Netzlaufwerk falsch beurteilt");
             // modules from the user's folders must not get into a PowerShell with administrator rights
             Directory.CreateDirectory(Path.Combine(folder, "Fake"));
             File.WriteAllText(Path.Combine(folder, "Fake", "Fake.psm1"), "function Get-CimInstance { 'FAKE' }");
@@ -134,7 +152,11 @@ static class SelfTest
             Check(refused && File.ReadAllText(exe) == "alt", "Update: alte EXE kommt nach gescheitertem Start nicht zurück");
             Check(ps.Output.Contains("RESULT:CimCmdlets"), "PowerShell lädt Module aus fremden Ordnern: " + ps.Output.Trim());
         }
-        finally { Directory.Delete(folder, true); }
+        finally
+        {
+            foreach (var link in new[] { "away", "moved" }.Select(l => Path.Combine(folder, l)).Where(Directory.Exists)) Directory.Delete(link);   // the link alone; deleting everything below stops at it
+            Directory.Delete(folder, true);
+        }
 
         Flows(Check).GetAwaiter().GetResult();
 

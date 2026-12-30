@@ -40,7 +40,7 @@ public sealed class AppSettings : Observable
     public WindowPlace? Window { get; set; }
 }
 
-/// <summary>Reads and writes %APPDATA%\GimboLocker; without a folder (demo, self-test) nothing is saved.</summary>
+/// <summary>Reads and writes %APPDATA%\GimboLocker; without a folder (demo, self-test) nothing is saved. Every access to it goes through <see cref="UserRights"/>.</summary>
 public sealed partial class Store(string? folder)
 {
     public static string DefaultFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GimboLocker");
@@ -69,9 +69,11 @@ public sealed partial class Store(string? folder)
 
     T? Load<T>(string name) where T : class
     {
-        if (folder is null || Path.Combine(folder, name) is var file && !File.Exists(file)) return null;
+        if (folder is null) return null;
+        var file = Path.Combine(folder, name);
         for (int attempt = 1; ; attempt++)
-            try { return JsonSerializer.Deserialize<T>(File.ReadAllText(file)); }
+            try { return JsonSerializer.Deserialize<T>(UserRights.Run(folder, () => File.ReadAllText(file))); }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return null; }   // not saved yet; "no access" is something else
             catch (IOException) when (attempt < 5) { Thread.Sleep(100); }   // a backup or virus scanner holds it for a moment
             catch { unread.Add(name); throw; }
     }
@@ -80,18 +82,22 @@ public sealed partial class Store(string? folder)
     void Save<T>(string name, T value)
     {
         if (folder is null) return;
-        Directory.CreateDirectory(folder);
+        var json = JsonSerializer.SerializeToUtf8Bytes(value, Json);
         var file = Path.Combine(folder, name);
-        if (unread.Contains(name))
+        UserRights.Run(folder, () =>
         {
-            if (File.Exists(file)) File.Copy(file, file + ".bad", true);
-            unread.Remove(name);
-        }
-        using (var stream = File.Create(file + ".tmp"))
-        {
-            JsonSerializer.Serialize(stream, value, Json);
-            stream.Flush(true);   // on the disk before the old file goes
-        }
-        File.Move(file + ".tmp", file, true);
+            Directory.CreateDirectory(folder);
+            if (unread.Contains(name))
+            {
+                if (File.Exists(file)) File.Copy(file, file + ".bad", true);
+                unread.Remove(name);
+            }
+            using (var stream = File.Create(file + ".tmp"))
+            {
+                stream.Write(json);
+                stream.Flush(true);   // on the disk before the old file goes
+            }
+            File.Move(file + ".tmp", file, true);
+        });
     }
 }
