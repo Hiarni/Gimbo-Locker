@@ -31,7 +31,7 @@
 
 ## 1.3.0
 
-- Neue Oberfläche im Stil von Gimbo Bench: Übersicht mit Ring, eigene Seiten für **Protokoll** und **Einstellungen**
+- Neue Oberfläche: Übersicht mit Ring, eigene Seiten für **Protokoll** und **Einstellungen**
 - Oberfläche auf **Deutsch und Englisch**, umschaltbar ohne Neustart
 - Seitenleiste mit Beschriftung oder schmal nur mit Symbolen
 - Am Symbol im Infobereich: Karte mit allen Laufwerken und ein neues Menü

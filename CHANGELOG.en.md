@@ -31,7 +31,7 @@
 
 ## 1.3.0
 
-- New interface in the style of Gimbo Bench: overview with a ring, separate pages for **Log** and **Settings**
+- New interface: overview with a ring, separate pages for **Log** and **Settings**
 - Interface in **German and English**, switched without a restart
 - Sidebar with labels, or narrow with icons only
 - At the icon in the notification area: a card with all drives and a new menu
