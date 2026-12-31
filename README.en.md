@@ -34,9 +34,28 @@ Add drives once · lock and unlock one or all · autostart with admin rights · 
 </tr>
 </table>
 
+<details>
+<summary><b>More views</b></summary>
+
+<table>
+<tr>
+<td><img src="docs/screenshots/en/protokoll.png" alt="Log"></td>
+<td><img src="docs/screenshots/en/update.png" alt="Update page with what is new and the changelog"></td>
+<td><img src="docs/screenshots/en/seitenleiste-schmal.png" alt="Sidebar with icons only"></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/en/kennwort.png" alt="Password prompt when unlocking"></td>
+<td><img src="docs/screenshots/en/menue.png" alt="Menu in the notification area"></td>
+<td><img src="docs/screenshots/en/meldung.png" alt="Notification after locking"></td>
+</tr>
+</table>
+
+</details>
+
 ## Quick start
 
 1. Run the **setup** (recommended) from [Releases](../../releases/latest), or unzip the **portable ZIP** and start `GimboLocker.exe`.
+   The setup adds a Start menu entry and, if you like, an icon on the desktop; uninstall it under “Apps”.
 2. Under **Add a drive** pick a BitLocker drive and press **Add**.
 3. **Lock** or **Lock all**. To open, press **Unlock** and enter the BitLocker password.
 
@@ -46,15 +65,20 @@ Add drives once · lock and unlock one or all · autostart with admin rights · 
 
 | Area | What it does |
 |---|---|
-| **Lock** | One or all, several can be cancelled; afterwards it checks that the drive is really locked |
-| **Unlock** | One or all, asking for each drive's password in turn |
-| **Automatic** | Lock when the program starts, close by itself after locking (3 seconds to 5 minutes, can be cancelled) |
+| **Overview** | Ring and list show what is locked and what is open; **Refresh** reads the status again |
+| **Add** | BitLocker drives that are already locked can be chosen too and unlocked right after |
+| **Lock** | One or all, several can be cancelled; afterwards it checks that the drive is really locked. Drives that are not connected are skipped |
+| **Unlock** | One or all, asking for each drive's password in turn; if it was wrong, it asks again |
+| **Automatic** | Lock when the program starts, close by itself after locking (3 seconds to 5 minutes, can be cancelled). If an update is ready, the program stays open |
 | **Autostart** | Start with Windows, with admin rights and without a UAC prompt, minimized if you like |
-| **Notification area** | A click shows a card with all drives, a right click the menu; close to the notification area |
+| **Notification area** | A click shows a card where all drives can be locked and unlocked, a double click the window, a right click the menu, also with **Check for updates**. If you like, closing moves the program to the notification area |
 | **Notifications** | Report the result while the window is closed; can be switched off |
-| **Updates** | Checks at startup or only at the push of a button, shows what is new and installs only after your OK, signed packages only |
+| **Updates** | Checks at startup or only at the push of a button, shows what is new and installs only after your OK, signed packages only. The changelog is in the program too |
 | **Log** | Every action with its time, errors with the reason, ready to copy |
-| **Interface** | German or English, switched without a restart; theme light, warm, dark or automatic like Windows; sidebar with labels or icons only; the window remembers its size and position |
+| **Theme** | Light, warm, dark or automatically light and dark like Windows; applies at once, also to card, menu and notifications. **Warm** is a light theme in linen and brown. Dark is the default, change it under **Settings**, **General** |
+| **Language** | German, English or same as Windows, switched without a restart |
+| **Sidebar** | With labels or narrow with icons only, switched with the small button at the bottom of the bar |
+| **Window** | Can be maximised and remembers its size and position; a second start brings the running window to the front |
 
 ## What works and what doesn't
 
@@ -64,6 +88,7 @@ Add drives once · lock and unlock one or all · autostart with admin rights · 
 - **Autostart only with the setup:** someone could swap a portable EXE in a freely writable folder and so gain admin rights.
   Autostart applies to the account that confirms the admin rights.
 - **Drive list and settings** are in `%APPDATA%\GimboLocker`. Uninstalling keeps them and removes the autostart task.
+  If one of the files cannot be read, it is kept as `.bad` before the next save.
 
 ## You can rely on this
 

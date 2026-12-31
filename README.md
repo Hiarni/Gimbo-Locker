@@ -34,9 +34,28 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Autost
 </tr>
 </table>
 
+<details>
+<summary><b>Weitere Ansichten</b></summary>
+
+<table>
+<tr>
+<td><img src="docs/screenshots/de/protokoll.png" alt="Protokoll"></td>
+<td><img src="docs/screenshots/de/update.png" alt="Update-Seite mit Neuerungen und Changelog"></td>
+<td><img src="docs/screenshots/de/seitenleiste-schmal.png" alt="Seitenleiste nur mit Symbolen"></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/de/kennwort.png" alt="Kennwort-Abfrage beim Entsperren"></td>
+<td><img src="docs/screenshots/de/menue.png" alt="Menü im Infobereich"></td>
+<td><img src="docs/screenshots/de/meldung.png" alt="Benachrichtigung nach dem Sperren"></td>
+</tr>
+</table>
+
+</details>
+
 ## Schnellstart
 
 1. **Setup** (empfohlen) aus [Releases](../../releases/latest) ausführen, oder die **portable ZIP** entpacken und `GimboLocker.exe` starten.
+   Das Setup legt einen Startmenü-Eintrag an, auf Wunsch auch ein Symbol auf dem Desktop; deinstalliert wird unter „Apps“.
 2. Unter **Laufwerk hinzufügen** ein BitLocker-Laufwerk wählen und **Hinzufügen** drücken.
 3. **Sperren** oder **Alle sperren**. Zum Öffnen **Entsperren** und das BitLocker-Kennwort eingeben.
 
@@ -46,15 +65,20 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Autost
 
 | Bereich | Was es tut |
 |---|---|
-| **Sperren** | Einzeln oder alle, bei mehreren abbrechbar; danach wird geprüft, ob das Laufwerk wirklich gesperrt ist |
-| **Entsperren** | Einzeln oder alle, das Kennwort je Laufwerk der Reihe nach |
-| **Automatik** | Beim Programmstart sperren, nach dem Sperren selbst schließen (3 Sekunden bis 5 Minuten, abbrechbar) |
+| **Übersicht** | Ring und Liste zeigen, was gesperrt und was offen ist; **Aktualisieren** liest den Status neu |
+| **Hinzufügen** | Auch schon gesperrte BitLocker-Laufwerke stehen zur Auswahl und lassen sich danach gleich entsperren |
+| **Sperren** | Einzeln oder alle, bei mehreren abbrechbar; danach wird geprüft, ob das Laufwerk wirklich gesperrt ist. Nicht angeschlossene werden übersprungen |
+| **Entsperren** | Einzeln oder alle, das Kennwort je Laufwerk der Reihe nach; war es falsch, wird noch einmal gefragt |
+| **Automatik** | Beim Programmstart sperren, nach dem Sperren selbst schließen (3 Sekunden bis 5 Minuten, abbrechbar). Liegt ein Update bereit, bleibt das Programm offen |
 | **Autostart** | Mit Windows starten, mit Adminrechten und ohne UAC-Abfrage, auf Wunsch minimiert |
-| **Infobereich** | Klick zeigt eine Karte mit allen Laufwerken, Rechtsklick das Menü; Schließen in den Infobereich |
+| **Infobereich** | Klick zeigt eine Karte, in der sich alle Laufwerke sperren und entsperren lassen, Doppelklick das Fenster, Rechtsklick das Menü, auch mit **Nach Updates suchen**. Auf Wunsch legt Schließen das Programm in den Infobereich |
 | **Benachrichtigungen** | Melden das Ergebnis, wenn das Fenster zu ist; abschaltbar |
-| **Updates** | Prüft beim Start oder nur auf Knopfdruck, zeigt die Neuerungen und installiert erst nach deinem Ja, nur signierte Pakete |
+| **Updates** | Prüft beim Start oder nur auf Knopfdruck, zeigt die Neuerungen und installiert erst nach deinem Ja, nur signierte Pakete. Das Changelog steht auch im Programm |
 | **Protokoll** | Jede Aktion mit Uhrzeit, Fehler mit Grund, zum Kopieren |
-| **Oberfläche** | Deutsch oder Englisch, umschaltbar ohne Neustart; Design Hell, Warm, Dunkel oder automatisch wie Windows; Seitenleiste mit Beschriftung oder nur mit Symbolen; das Fenster merkt sich Größe und Lage |
+| **Design** | Hell, Warm, Dunkel oder automatisch hell und dunkel wie Windows; wirkt sofort, auch in Karte, Menü und Meldungen. **Warm** ist ein helles Design in Leinen und Braun. Vorgabe ist Dunkel, umstellen lässt es sich unter **Einstellungen**, **Allgemein** |
+| **Sprache** | Deutsch, Englisch oder wie Windows, umschaltbar ohne Neustart |
+| **Seitenleiste** | Mit Beschriftung oder schmal nur mit Symbolen, umschaltbar mit dem kleinen Knopf unten in der Leiste |
+| **Fenster** | Lässt sich maximieren und merkt sich Größe und Lage; ein zweiter Start holt das laufende Fenster nach vorn |
 
 ## Was geht und was nicht
 
@@ -64,6 +88,7 @@ Laufwerke einmal eintragen · einzeln oder alle sperren und entsperren · Autost
 - **Autostart nur mit dem Setup:** Eine portable EXE in einem frei beschreibbaren Ordner könnte jemand austauschen und so Adminrechte bekommen.
   Der Autostart gilt für das Konto, mit dem die Adminrechte bestätigt werden.
 - **Laufwerksliste und Einstellungen** liegen in `%APPDATA%\GimboLocker`. Die Deinstallation lässt sie stehen und entfernt die Autostart-Aufgabe.
+  Ist eine der Dateien nicht lesbar, wird sie vor dem nächsten Speichern als `.bad` aufgehoben.
 
 ## Darauf ist Verlass
 
